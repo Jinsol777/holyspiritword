@@ -13,6 +13,8 @@ if len(sys.argv)>2 and sys.argv[2]=='gate':
 const g=document.getElementById('gate');let ok=false;try{const v=JSON.parse(localStorage.getItem('sl_ok2')||'null');ok=!!v&&v.h===H&&Date.now()-v.t<86400000}catch(e){}
 if(ok)g.remove();else{document.getElementById('gf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('gp').value.trim();
 if(h(v)===H){try{localStorage.setItem('sl_ok2',JSON.stringify({h:H,t:Date.now()}))}catch(e){}g.remove()}else{document.getElementById('ge').textContent='비밀번호가 맞지 않아요.'}}}}</script>'''
+    og='<meta property="og:title" content="읽으면 따라오는 성령 사연 2026">\n<meta property="og:description" content="말씀을 소리 내어 읽으면, 읽은 곳까지 색이 따라와요">\n<meta property="og:image" content="https://jinsol777.github.io/holyspiritword/img/153.jpg">\n<meta property="og:type" content="website">\n'
+    html=html.replace('<title>',og+'<title>',1)
     html=html.replace('<!--GATE-->',g).replace('<meta name="viewport"','<meta name="robots" content="noindex,nofollow">\n<meta name="viewport"',1)
 else:
     html=html.replace('<!--GATE-->','')
