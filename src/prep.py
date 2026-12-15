@@ -18,7 +18,7 @@ RENUM={122:112}
 for i in items:
     if i['n'] in RENUM and i['t'].startswith(f"2026년 성령 사연 {i['n']}"):
         old=i['n']; i['n']=RENUM[old]
-        i['t']=i['t'].replace(f"2026년 성령 사연 {old}",f"2026년 성령 사연 {i['n']}",1)+f"\n\n※ 원래 글에는 {old}번으로 잘못 적혀 올라왔어요"
+        i['t']=i['t'].replace(f"2026년 성령 사연 {old}",f"2026년 성령 사연 {i['n']}",1)
 import os
 have={i['n'] for i in items}
 for n,d in json.load(open('extra/dates.json')).items():
