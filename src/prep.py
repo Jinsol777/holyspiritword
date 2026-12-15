@@ -10,8 +10,7 @@ def clean(t):
 items=[]
 for x in a:
     d=x['d'] if x['d']!='Today' else 'December 15'
-    if x['n']==156: t=open('p156.txt').read()
-    elif x['n']==171: t=open('p171.txt').read()
+    if x['n'] in (147,156,171,183,184,206,210): t=open(f"p{x['n']}.txt").read()
     elif x['pdf']: items.append({'n':x['n'],'d':d,'t':'','pdf':True}); continue
     else: t=clean(x['t'])
     items.append({'n':x['n'],'d':d,'t':t})
