@@ -4,13 +4,15 @@ d=json.load(open('extra/dates.json'))
 for f in sys.argv[1:]:
     raw=open(f,encoding='utf-8').read().replace('\r','')
     lines=raw.split('\n')
-    out=[];date=None
+    out=[];date=None;blog='\u200b' in raw
     for l in lines:
         s=l.strip()
         if s.startswith('[출처]'): continue
         m=re.fullmatch(r'(2026)(\d\d)(\d\d)',s)
         if m: date=f"{MON[int(m.group(2))-1]} {int(m.group(3))}"; continue
-        if s=='': continue
+        if s=='': 
+            if not blog: out.append('')
+            continue
         if s.replace('​','')=='' : out.append(''); continue
         out.append(s)
     t='\n'.join(out); t=re.sub(r'\n{3,}','\n\n',t).strip()
