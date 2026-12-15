@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
 h1{font-size:20px;margin:0 0 10px}
-#q{width:100%;font-size:17px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+#q{flex:1;width:100%;font-size:17px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 #months{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}
 #months button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:15px;cursor:pointer}
 #months button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -46,7 +46,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 <body>
 <header>
   <h1>2026 성령 사연 모음</h1>
-  <input id="q" type="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색">
+  <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
   <div id="months"></div>
 </header>
 <main>
@@ -141,7 +141,7 @@ if(window.claude&&window.claude.use){ window.claude.use('dictation').then(d=>{ i
 function startMic(){
   if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
     listening=true; $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.'; return; }
-  if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 크롬에서 열어주세요.'; return; }
+  if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 카카오톡·텔레그램 안이라면 ⋮ 메뉴의 “다른 브라우저로 열기”로 크롬에서 열어주세요.'; return; }
   rec=new SR(); rec.lang='ko-KR'; rec.continuous=true; rec.interimResults=true;
   done={};
   rec.onresult=e=>{
@@ -154,7 +154,7 @@ function startMic(){
       done[r]=upto;
     }
   };
-  rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ $('status').textContent='마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요. (이 화면에서 막혀 있으면 받은 HTML 파일을 크롬에서 열어주세요.)'; stopMic(); } };
+  rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ $('status').textContent='마이크를 쓸 수 없어요. 주소창 옆 자물쇠(또는 ⋮ → 설정 → 사이트 설정)에서 마이크를 허용해 주세요. 카카오톡·텔레그램 안에서 열었다면 ⋮ 메뉴의 “다른 브라우저로 열기”로 크롬에서 열어주세요.'; stopMic(); } };
   rec.onend=()=>{ if(listening){ done={}; try{rec.start();}catch(_){} } };
   try{ rec.start(); listening=true; }catch(err){ $('status').textContent='음성 인식을 시작하지 못했어요.'; return; }
   $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.';
@@ -166,6 +166,7 @@ $('back').onclick=()=>{stopMic();$('view').style.display='none';$('list').style.
 $('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
 $('minus').onclick=()=>{size=Math.max(15,size-2);$('text').style.fontSize=size+'px';};
 $('q').oninput=renderList;
+$('sf').onsubmit=e=>{e.preventDefault();$('q').blur();if($('view').style.display==='block'){stopMic();$('view').style.display='none';$('list').style.display='block';}renderList();window.scrollTo(0,0);};
 renderMonths(); renderList();
 </script>
 </body>
