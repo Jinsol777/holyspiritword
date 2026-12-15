@@ -1,4 +1,4 @@
-import json,re,math,collections
+import json,re,math,collections # IMGS
 from kiwipiepy import Kiwi
 a=json.load(open('all.json'))
 def clean(t):
@@ -45,5 +45,9 @@ for it in items:
         k=[w for w,_ in sorted(sc.items(),key=lambda x:-x[1])[:3]]
         if m: k=[m.group(1).strip()]+[w for w in k if w not in m.group(1)][:2]
     it['k']=k or []
+import os
+for it in items:
+    f=f"site/img/{it['n']}.jpg"
+    if os.path.exists(f): it['img']=f"img/{it['n']}.jpg"
 json.dump(items,open('items.json','w'),ensure_ascii=False)
 for it in items[:12]+items[100:106]: print(it['n'],it['d'],it['k'],'|',it['t'][:30].replace('\n',' '))

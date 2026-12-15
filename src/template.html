@@ -141,7 +141,7 @@ function open(n){
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
   });
-  $('text').innerHTML=html; $('text').style.fontSize=size+'px';
+  $('text').innerHTML=(cur.img?`<img src="${esc(cur.img)}" alt="${cur.n}번 그림" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 16px;background:#fff">`:'')+html; $('text').style.fontSize=size+'px';
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=()=>setPos(+s.dataset.i));
   setPos(0); window.scrollTo(0,0);
   const i=DATA.filter(d=>!d.pdf).findIndex(d=>d.n===n), list=DATA.filter(d=>!d.pdf);
@@ -217,7 +217,7 @@ function renderRanges(){
 function renderGrid(){
   const have=new Map(DATA.map(d=>[d.n,d]));const isPdf=d=>d&&d.pdf;let html='',cnt=0;
   for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d&&!d.pdf)cnt++;
-    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
+    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}${d&&d.img?' 🖼':''}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
   $('grid').innerHTML=html;
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
