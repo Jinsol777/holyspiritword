@@ -46,8 +46,11 @@ for it in items:
         if m: k=[m.group(1).strip()]+[w for w in k if w not in m.group(1)][:2]
     it['k']=k or []
 import os
+import glob
+marks=json.load(open('extra/marks.json'))
 for it in items:
-    f=f"site/img/{it['n']}.jpg"
-    if os.path.exists(f): it['img']=f"img/{it['n']}.jpg"
+    fs=sorted(glob.glob(f"site/img/{it['n']}.jpg"))+sorted(glob.glob(f"site/img/{it['n']}-*.jpg"))
+    if fs: it['imgs']=[f[5:] for f in fs]
+    if str(it['n']) in marks: it['mark']=marks[str(it['n'])]
 json.dump(items,open('items.json','w'),ensure_ascii=False)
 for it in items[:12]+items[100:106]: print(it['n'],it['d'],it['k'],'|',it['t'][:30].replace('\n',' '))

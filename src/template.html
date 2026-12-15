@@ -58,6 +58,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 .sub{margin:-4px 0 10px;color:var(--muted);font-size:15px}
 #grid button.pdf{opacity:.6;cursor:default;border-style:dashed}
 #hero{margin:28px 0 8px;text-align:center}#hero img{display:block;width:100%;max-width:520px;max-height:240px;object-fit:contain;margin:0 auto;background:#fff;border-radius:12px}#hero figcaption{margin-top:6px;font-size:13px;color:var(--muted)}
+.mk{color:#1d5fd1;font-weight:800;font-size:.85em}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -126,7 +127,7 @@ function renderList(){
     let prev=esc(d.first);
     if(q && !/^\d+$/.test(q) && d.t){const line=d.t.split('\n').find(l=>l.includes(q))||d.first;prev=esc(line.trim()).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
     if(d.pdf) prev='텔레그램에 PDF 파일로만 올라온 글이라 본문이 없어요';
-    return hd+`<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span><span class="date">${d.label}</span></div><div class="prev">${prev}</div>${d.k&&d.k.length?`<div class="tags">${d.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</button>`;
+    return hd+`<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span>${d.mark?`<b class="mk">${esc(d.mark)}</b>`:''}<span class="date">${d.label}</span></div><div class="prev">${prev}</div>${d.k&&d.k.length?`<div class="tags">${d.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</button>`;
   }).join('') || '<div class="count">찾는 글이 없어요.</div>';
   $('items').querySelectorAll('.item:not(.na)').forEach(b=>b.onclick=()=>open(+b.dataset.n));
 }
@@ -143,7 +144,7 @@ function open(n){
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
   });
-  $('text').innerHTML=(cur.img?`<img src="${esc(cur.img)}" alt="${cur.n}번 그림" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 16px;background:#fff">`:'')+html; $('text').style.fontSize=size+'px';
+  $('text').innerHTML=html+(cur.imgs||[]).map((s,i)=>`<img src="${esc(s)}" alt="${cur.n}번 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:10px;margin:16px 0 0;background:#fff">`).join(''); $('text').style.fontSize=size+'px';
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=()=>setPos(+s.dataset.i));
   setPos(0); window.scrollTo(0,0);
   const i=DATA.filter(d=>!d.pdf).findIndex(d=>d.n===n), list=DATA.filter(d=>!d.pdf);
@@ -219,7 +220,7 @@ function renderRanges(){
 function renderGrid(){
   const have=new Map(DATA.map(d=>[d.n,d]));const isPdf=d=>d&&d.pdf;let html='',cnt=0;
   for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d&&!d.pdf)cnt++;
-    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}${d&&d.img?' 🖼':''}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
+    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}${d&&d.imgs?' 🖼':''}${d&&d.mark?` <b class="mk">${esc(d.mark)}</b>`:''}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
   $('grid').innerHTML=html;
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
