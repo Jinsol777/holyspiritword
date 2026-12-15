@@ -18,9 +18,9 @@ if len(sys.argv)>2 and sys.argv[2]=='gate':
 <button style="margin-top:12px;width:100%;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:17px">들어가기</button>
 <p id="ge" style="color:var(--done);min-height:1.4em;margin:10px 0 0"></p></form></div>
 <script>{const H="'''+pw+'''";const h=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return String(x)};
-const g=document.getElementById('gate');let ok=false;try{ok=localStorage.getItem('sl_ok')===H}catch(e){}
+const g=document.getElementById('gate');let ok=false;try{const v=JSON.parse(localStorage.getItem('sl_ok2')||'null');ok=!!v&&v.h===H&&Date.now()-v.t<86400000}catch(e){}
 if(ok)g.remove();else{document.getElementById('gf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('gp').value.trim();
-if(h(v)===H){try{localStorage.setItem('sl_ok',H)}catch(e){}g.remove()}else{document.getElementById('ge').textContent='비밀번호가 맞지 않아요.'}}}}</script>'''
+if(h(v)===H){try{localStorage.setItem('sl_ok2',JSON.stringify({h:H,t:Date.now()}))}catch(e){}g.remove()}else{document.getElementById('ge').textContent='비밀번호가 맞지 않아요.'}}}}</script>'''
     html=html.replace('<!--GATE-->',g).replace('<meta name="viewport"','<meta name="robots" content="noindex,nofollow">\n<meta name="viewport"',1)
 else:
     html=html.replace('<!--GATE-->','')
