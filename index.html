@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026 성령 사연 모음</title>
 <meta name="claude:search" content="번호별로 모은 글 목록 페이지입니다. 달별 버튼과 검색창으로 글을 찾고, 글을 눌러 본문을 읽습니다. 소리 내어 읽으면 읽은 단어에 노래방 자막처럼 색이 칠해집니다.">
@@ -59,6 +60,16 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 </style>
 </head>
 <body>
+<div id="gate" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+<form id="gf" style="width:100%;max-width:340px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">2026 성령 사연 모음</h1>
+<p style="color:var(--muted);margin:0 0 18px">비밀번호를 입력해 주세요</p>
+<input id="gp" type="password" inputmode="numeric" autocomplete="off" style="width:100%;font-size:22px;letter-spacing:6px;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)">
+<button style="margin-top:12px;width:100%;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:17px">들어가기</button>
+<p id="ge" style="color:var(--done);min-height:1.4em;margin:10px 0 0"></p></form></div>
+<script>{const H="2086162470";const h=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return String(x)};
+const g=document.getElementById('gate');let ok=false;try{ok=localStorage.getItem('sl_ok')===H}catch(e){}
+if(ok)g.remove();else{document.getElementById('gf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('gp').value.trim();
+if(h(v)===H){try{localStorage.setItem('sl_ok',H)}catch(e){}g.remove()}else{document.getElementById('ge').textContent='비밀번호가 맞지 않아요.'}}}}</script>
 <header>
   <h1>2026 성령 사연 모음</h1>
   <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
