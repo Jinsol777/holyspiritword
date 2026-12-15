@@ -105,7 +105,7 @@ function renderMonths(){
 function renderWeeks(){
   if(tab!=='m'||!month){$('weeks').innerHTML='';return;}
   const ws=[...new Map(DATA.filter(d=>d.m===month).map(d=>[d.w,d.wl])).entries()].sort((a,b)=>a[0]-b[0]);
-  $('weeks').innerHTML=[[0,'전체 주'],...ws].map(([w,l])=>`<button data-w="${w}" class="${w===week?'on':''}">${w?esc(l.replace(/^\d+월 /,'')):l}</button>`).join('');
+  $('weeks').innerHTML=[...ws,[0,'전체 주']].map(([w,l])=>`<button data-w="${w}" class="${w===week?'on':''}">${w?esc(l.replace(/^\d+월 /,'')):l}</button>`).join('');
   $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{week=+b.dataset.w;renderWeeks();renderList();});
 }
 function renderList(){
