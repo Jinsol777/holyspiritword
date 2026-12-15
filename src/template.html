@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2026 성령 사연 모음</title>
+<title>읽으면 따라오는 성령 사연 2026</title>
 <meta name="claude:search" content="번호별로 모은 글 목록 페이지입니다. 달별 버튼과 검색창으로 글을 찾고, 글을 눌러 본문을 읽습니다. 소리 내어 읽으면 읽은 단어에 노래방 자막처럼 색이 칠해집니다.">
 <style>:root[data-theme=dark]{--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}}</style>
@@ -55,13 +55,16 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #weeks button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wk{font-size:14px;font-weight:700;color:var(--muted);margin:16px 2px 8px}
 .wk:first-child{margin-top:4px}
+.sub{margin:-4px 0 10px;color:var(--muted);font-size:15px}
+#grid button.pdf{opacity:.6;cursor:default;border-style:dashed}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
 <body>
 <!--GATE-->
 <header>
-  <h1>2026 성령 사연 모음</h1>
+  <h1>읽으면 따라오는 성령 사연 2026</h1>
+  <p class="sub">🎤 말씀을 소리 내어 읽으면, 읽은 곳까지 색이 따라와요</p>
   <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
   <div id="tabs"><button data-t="n" class="on">번호</button><button data-t="m">월별</button></div>
   <div id="months"></div>
@@ -73,11 +76,11 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
   <section id="view">
     <div class="bar">
       <button id="back">← 목록</button>
-      <button id="mic" class="primary">🎤 읽기 시작</button>
+      <button id="mic" class="primary">🎤 말씀 따라 읽기</button>
       <button id="reset">처음부터</button>
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
-    <div id="status">읽기 시작을 누르고 소리 내어 읽으면, 읽은 단어가 빨간색으로 바뀌어요. 단어를 누르면 그 위치부터 이어서 읽을 수 있어요.</div>
+    <div id="status">말씀 따라 읽기를 누르고 소리 내어 읽으면, 읽은 단어가 빨간색으로 바뀌어요. 단어를 누르면 그 위치부터 이어서 읽을 수 있어요.</div>
     <div id="text"></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
   </section>
@@ -100,14 +103,14 @@ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&qu
 function renderMonths(){
   const ms=[...new Set(DATA.map(d=>d.m))].sort((a,b)=>a-b);
   $('months').innerHTML=[0,...ms].map(m=>`<button data-m="${m}" class="${m===month?'on':''}">${m?m+'월':'전체'}</button>`).join('');
-  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{month=+b.dataset.m;week=0;renderMonths();renderList();});
+  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{closeView();$('list').style.display='block';month=+b.dataset.m;week=0;renderMonths();renderList();});
   renderWeeks();
 }
 function renderWeeks(){
   if(tab!=='m'||!month){$('weeks').innerHTML='';return;}
-  const ws=[...new Map(DATA.filter(d=>d.m===month).map(d=>[d.w,d.wl])).entries()].sort((a,b)=>a[0]-b[0]);
+  const ws0=0;const ws=[...new Map(DATA.filter(d=>d.m===month).map(d=>[d.w,d.wl])).entries()].sort((a,b)=>a[0]-b[0]);
   $('weeks').innerHTML=[...ws,[0,'전체 주']].map(([w,l])=>`<button data-w="${w}" class="${w===week?'on':''}">${w?esc(l.replace(/^\d+월 /,'')):l}</button>`).join('');
-  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{week=+b.dataset.w;renderWeeks();renderList();});
+  $('weeks').querySelectorAll('button').forEach(b=>b.onclick=()=>{closeView();$('list').style.display='block';week=+b.dataset.w;renderWeeks();renderList();});
 }
 function renderList(){
   const q=$('q').value.trim();
@@ -170,10 +173,10 @@ if(window.claude&&window.claude.use){ window.claude.use('dictation').then(d=>{ i
   const feed=(text,fin)=>{ const ws=text.trim().split(/\s+/).filter(Boolean); const upto=fin?ws.length:Math.max(dictDone,ws.length-1);
     for(let i=dictDone;i<upto;i++) hear(ws[i]); dictDone=fin?0:upto; };
   d.onPartial(({text})=>feed(text,false)); d.onFinal(({text})=>feed(text,true));
-  d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; } });
+  d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; } });
 }).catch(()=>{}); }
 function startMic(){
-  if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
+  if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
     listening=true; $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.'; return; }
   if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 카카오톡·텔레그램 안이라면 ⋮ 메뉴의 “다른 브라우저로 열기”로 크롬에서 열어주세요.'; return; }
   rec=new SR(); rec.lang='ko-KR'; rec.continuous=true; rec.interimResults=true;
@@ -193,7 +196,7 @@ function startMic(){
   try{ rec.start(); listening=true; }catch(err){ $('status').textContent='음성 인식을 시작하지 못했어요.'; return; }
   $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.';
 }
-function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; }
+function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; }
 $('mic').onclick=()=>listening?stopMic():startMic();
 $('reset').onclick=()=>setPos(0);
 $('back').onclick=()=>{stopMic();$('view').style.display='none';showHome();};
@@ -206,14 +209,15 @@ const TOTAL=Math.max(245,...DATA.map(d=>d.n));
 let tab='m', range=null;
 const ranges=[];for(let s=1;s<=TOTAL;s+=50)ranges.push([s,Math.min(s+49,TOTAL)]);
 range=ranges.find(r=>DATA.some(d=>d.n>=r[0]&&d.n<=r[1]))||ranges[0];
+function closeView(){ if($('view').style.display==='block'){stopMic();$('view').style.display='none';} }
 function renderRanges(){
   $('months').innerHTML=ranges.map((r,i)=>`<button data-i="${i}" class="${r===range?'on':''}">${r[0]}~${r[1]}</button>`).join('');
-  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{range=ranges[+b.dataset.i];renderRanges();renderGrid();});
+  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{closeView();$('nums').style.display='block';range=ranges[+b.dataset.i];renderRanges();renderGrid();});
 }
 function renderGrid(){
-  const have=new Map(DATA.map(d=>[d.n,d]));let html='',cnt=0;
-  for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d)cnt++;
-    html+=`<button class="${d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}</span>${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
+  const have=new Map(DATA.map(d=>[d.n,d]));const isPdf=d=>d&&d.pdf;let html='',cnt=0;
+  for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d&&!d.pdf)cnt++;
+    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
   $('grid').innerHTML=html;
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
