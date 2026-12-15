@@ -57,6 +57,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 .wk:first-child{margin-top:4px}
 .sub{margin:-4px 0 10px;color:var(--muted);font-size:15px}
 #grid button.pdf{opacity:.6;cursor:default;border-style:dashed}
+#hero{margin:4px 0 18px;text-align:center}#hero img{display:block;width:100%;max-width:520px;max-height:240px;object-fit:contain;margin:0 auto;background:#fff;border-radius:12px}#hero figcaption{margin-top:6px;font-size:13px;color:var(--muted)}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -71,6 +72,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
   <div id="weeks"></div>
 </header>
 <main>
+  <figure id="hero"><img src="img/153.jpg" alt="개구리같이 되자"><figcaption>성령 사연 153 (8월 28일) 중에서</figcaption></figure>
   <section id="list"><div class="count" id="count"></div><div id="items"></div></section>
   <section id="nums" style="display:none"><div class="count" id="ncount"></div><div id="grid"></div></section>
   <section id="view">
@@ -133,7 +135,7 @@ let words=[], pos=0, size=21;
 const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function open(n){
   stopMic(); cur=DATA.find(d=>d.n===n); if(!cur) return;
-  $('list').style.display='none'; $('nums').style.display='none'; $('view').style.display='block';
+  $('list').style.display='none'; $('nums').style.display='none'; $('hero').style.display='none'; $('view').style.display='block';
   const paras=cur.t.split(/\n\s*\n/);
   let idx=0, html='';
   words=[];
@@ -209,7 +211,7 @@ const TOTAL=Math.max(245,...DATA.map(d=>d.n));
 let tab='m', range=null;
 const ranges=[];for(let s=1;s<=TOTAL;s+=50)ranges.push([s,Math.min(s+49,TOTAL)]);
 range=ranges.find(r=>DATA.some(d=>d.n>=r[0]&&d.n<=r[1]))||ranges[0];
-function closeView(){ if($('view').style.display==='block'){stopMic();$('view').style.display='none';} }
+function closeView(){ $('hero').style.display='block'; if($('view').style.display==='block'){stopMic();$('view').style.display='none';} }
 function renderRanges(){
   $('months').innerHTML=ranges.map((r,i)=>`<button data-i="${i}" class="${r===range?'on':''}">${r[0]}~${r[1]}</button>`).join('');
   $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{closeView();$('nums').style.display='block';range=ranges[+b.dataset.i];renderRanges();renderGrid();});
@@ -222,12 +224,12 @@ function renderGrid(){
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
 }
-function setTab(t){tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+function setTab(t){$('hero').style.display='block';tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   stopMic();$('view').style.display='none';
   if(t==='m'){$('nums').style.display='none';$('list').style.display='block';renderMonths();renderList();}
   else{$('weeks').innerHTML='';$('list').style.display='none';$('nums').style.display='block';renderRanges();renderGrid();}}
 $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
-function showHome(){ if(tab==='n'){$('nums').style.display='block';} else $('list').style.display='block'; }
+function showHome(){ $('hero').style.display='block'; if(tab==='n'){$('nums').style.display='block';} else $('list').style.display='block'; }
 setTab('n');
 </script>
 </body>
