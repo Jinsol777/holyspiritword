@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 성령 사연 모음</title>
+<meta name="claude:search" content="번호별로 모은 글 목록 페이지입니다. 달별 버튼과 검색창으로 글을 찾고, 글을 눌러 본문을 읽습니다. 소리 내어 읽으면 읽은 단어에 노래방 자막처럼 색이 칠해집니다.">
+<style>:root[data-theme=dark]{--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}}</style>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#222;--muted:#777;--line:#e6e1d6;--acc:#3b6fb6;--done:#e85d75;--cur:#ffd84d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
+h1{font-size:20px;margin:0 0 10px}
+#q{width:100%;font-size:17px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+#months{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}
+#months button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:15px;cursor:pointer}
+#months button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:12px 16px 80px}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin:0 0 9px;cursor:pointer;font:inherit;color:inherit}
+.item:hover{border-color:var(--acc)}
+.top{display:flex;gap:10px;align-items:baseline}
+.num{font-weight:700;color:var(--acc);font-size:18px;min-width:44px}
+.date{color:var(--muted);font-size:14px}
+.prev{margin-top:4px;font-size:15px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.na{opacity:.6;cursor:default}
+mark{background:#ffe98a;padding:0 1px;border-radius:3px}
+.count{color:var(--muted);font-size:14px;margin:4px 0 10px}
+#view{display:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px;font-size:15px;cursor:pointer}
+.bar button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar button.stop{background:var(--done);color:#fff;border-color:var(--done)}
+#status{font-size:14px;color:var(--muted)}
+#text{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 18px;font-size:21px;line-height:1.9;word-break:keep-all}
+#text .w{cursor:pointer;border-radius:4px;transition:color .15s,background .15s}
+#text .w.read{color:var(--done)}
+#text .w.cur{background:var(--cur)}
+#text p{margin:0 0 1em}
+.size{margin-left:auto}
+.nav{display:flex;justify-content:space-between;margin-top:14px}
+.hint{font-size:13px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>2026 성령 사연 모음</h1>
+  <input id="q" type="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색">
+  <div id="months"></div>
+</header>
+<main>
+  <section id="list"><div class="count" id="count"></div><div id="items"></div></section>
+  <section id="view">
+    <div class="bar">
+      <button id="back">← 목록</button>
+      <button id="mic" class="primary">🎤 읽기 시작</button>
+      <button id="reset">처음부터</button>
+      <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
+    </div>
+    <div id="status">읽기 시작을 누르고 소리 내어 읽으면, 읽은 단어가 빨간색으로 바뀌어요. 단어를 누르면 그 위치부터 이어서 읽을 수 있어요.</div>
+    <div id="text"></div>
+    <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
+  </section>
+</main>
+<script>
+const DATA = __DATA__;
+const MON = {January:1,February:2,March:3,April:4,May:5,June:6,July:7,August:8,September:9,October:10,November:11,December:12};
+DATA.forEach(d=>{const [m,day]=d.d.split(' ');d.m=MON[m];d.day=+day;d.label=d.m+'월 '+d.day+'일';
+  const lines=d.t.split('\n').map(s=>s.trim()).filter(Boolean);d.first=lines[1]||'';});
+DATA.sort((a,b)=>a.n-b.n);
+let month=0, cur=null;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderMonths(){
+  const ms=[...new Set(DATA.map(d=>d.m))].sort((a,b)=>a-b);
+  $('months').innerHTML=[0,...ms].map(m=>`<button data-m="${m}" class="${m===month?'on':''}">${m?m+'월':'전체'}</button>`).join('');
+  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{month=+b.dataset.m;renderMonths();renderList();});
+}
+function renderList(){
+  const q=$('q').value.trim();
+  let arr=DATA.filter(d=>!month||d.m===month);
+  if(q){ if(/^\d+$/.test(q)) arr=arr.filter(d=>String(d.n).includes(q));
+         else arr=arr.filter(d=>d.t.includes(q)); }
+  $('count').textContent=`${arr.length}개`;
+  $('items').innerHTML=arr.map(d=>{
+    let prev=esc(d.first);
+    if(q && !/^\d+$/.test(q) && d.t){const line=d.t.split('\n').find(l=>l.includes(q))||d.first;prev=esc(line.trim()).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
+    if(d.pdf) prev='텔레그램에 PDF 파일로만 올라온 글이라 본문이 없어요';
+    return `<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span><span class="date">${d.label}</span></div><div class="prev">${prev}</div></button>`;
+  }).join('') || '<div class="count">찾는 글이 없어요.</div>';
+  $('items').querySelectorAll('.item:not(.na)').forEach(b=>b.onclick=()=>open(+b.dataset.n));
+}
+// ---------- reading view ----------
+let words=[], pos=0, size=21;
+const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
+function open(n){
+  stopMic(); cur=DATA.find(d=>d.n===n); if(!cur) return;
+  $('list').style.display='none'; $('view').style.display='block';
+  const paras=cur.t.split(/\n\s*\n/);
+  let idx=0, html='';
+  words=[];
+  paras.forEach(p=>{
+    const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
+    html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
+  });
+  $('text').innerHTML=html; $('text').style.fontSize=size+'px';
+  $('text').querySelectorAll('.w').forEach(s=>s.onclick=()=>setPos(+s.dataset.i));
+  setPos(0); window.scrollTo(0,0);
+  const i=DATA.filter(d=>!d.pdf).findIndex(d=>d.n===n), list=DATA.filter(d=>!d.pdf);
+  $('prevB').style.visibility=i>0?'visible':'hidden'; $('nextB').style.visibility=i<list.length-1?'visible':'hidden';
+  $('prevB').onclick=()=>open(list[i-1].n); $('nextB').onclick=()=>open(list[i+1].n);
+}
+function setPos(p){
+  pos=Math.max(0,Math.min(p,words.length));
+  $('text').querySelectorAll('.w').forEach((s,i)=>{s.classList.toggle('read',i<pos);s.classList.toggle('cur',i===pos);});
+  const c=$('text').querySelector('.w.cur'); if(c&&listening){const r=c.getBoundingClientRect();if(r.top>innerHeight*0.7||r.top<80)c.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+function similar(a,b){ if(!a||!b) return false; if(a===b) return true;
+  if(b.startsWith(a)||a.startsWith(b)) return Math.min(a.length,b.length)>=1 && (Math.min(a.length,b.length)>=2 || a.length===b.length);
+  let same=0; for(let i=0;i<Math.min(a.length,b.length);i++){ if(a[i]===b[i]) same++; else break; }
+  return same>=2; }
+function hear(w){
+  w=norm(w); if(!w) return;
+  // skip empty tokens
+  while(pos<words.length && !words[pos]) pos++;
+  for(let k=0;k<6 && pos+k<words.length;k++){
+    if(similar(w,words[pos+k])){ setPos(pos+k+1); return; }
+  }
+}
+// speech recognition
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, done={};
+let dict=null, dictDone=0;
+if(window.claude&&window.claude.use){ window.claude.use('dictation').then(d=>{ if(!d) return; dict=d;
+  const feed=(text,fin)=>{ const ws=text.trim().split(/\s+/).filter(Boolean); const upto=fin?ws.length:Math.max(dictDone,ws.length-1);
+    for(let i=dictDone;i<upto;i++) hear(ws[i]); dictDone=fin?0:upto; };
+  d.onPartial(({text})=>feed(text,false)); d.onFinal(({text})=>feed(text,true));
+  d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; } });
+}).catch(()=>{}); }
+function startMic(){
+  if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
+    listening=true; $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.'; return; }
+  if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 크롬에서 열어주세요.'; return; }
+  rec=new SR(); rec.lang='ko-KR'; rec.continuous=true; rec.interimResults=true;
+  done={};
+  rec.onresult=e=>{
+    for(let r=e.resultIndex;r<e.results.length;r++){
+      const ws=e.results[r][0].transcript.trim().split(/\s+/);
+      const already=done[r]||0;
+      // interim 결과의 마지막 단어는 아직 바뀔 수 있으니 확정되면 처리
+      const upto=e.results[r].isFinal?ws.length:Math.max(already,ws.length-1);
+      for(let i=already;i<upto;i++) hear(ws[i]);
+      done[r]=upto;
+    }
+  };
+  rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ $('status').textContent='마이크를 쓸 수 없어요. 브라우저에서 마이크 권한을 허용해 주세요. (이 화면에서 막혀 있으면 받은 HTML 파일을 크롬에서 열어주세요.)'; stopMic(); } };
+  rec.onend=()=>{ if(listening){ done={}; try{rec.start();}catch(_){} } };
+  try{ rec.start(); listening=true; }catch(err){ $('status').textContent='음성 인식을 시작하지 못했어요.'; return; }
+  $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.';
+}
+function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; }
+$('mic').onclick=()=>listening?stopMic():startMic();
+$('reset').onclick=()=>setPos(0);
+$('back').onclick=()=>{stopMic();$('view').style.display='none';$('list').style.display='block';};
+$('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
+$('minus').onclick=()=>{size=Math.max(15,size-2);$('text').style.fontSize=size+'px';};
+$('q').oninput=renderList;
+renderMonths(); renderList();
+</script>
+</body>
+</html>
