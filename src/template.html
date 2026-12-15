@@ -44,10 +44,12 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;background:var(--line);border-radius:12px;padding:3px}
 #tabs button{border:0;background:transparent;border-radius:10px;padding:9px;font-size:16px;font-weight:600;color:var(--muted);cursor:pointer}
 #tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
-#grid button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#grid button{min-height:70px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
 #grid button.has{border-color:var(--acc);color:var(--acc)}
 #grid button.no{opacity:.35;cursor:default;font-weight:400}
+.kw{font-size:12.5px;font-weight:500;color:var(--ink);line-height:1.3;text-align:center;word-break:keep-all}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.tags span{font-size:13px;background:var(--line);color:var(--ink);border-radius:20px;padding:2px 9px}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -91,13 +93,13 @@ function renderList(){
   const q=$('q').value.trim();
   let arr=DATA.filter(d=>!month||d.m===month);
   if(q){ if(/^\d+$/.test(q)) arr=arr.filter(d=>String(d.n).includes(q));
-         else arr=arr.filter(d=>d.t.includes(q)); }
+         else arr=arr.filter(d=>d.t.includes(q)||(d.k||[]).some(k=>k.includes(q))); }
   $('count').textContent=`${arr.length}개`;
   $('items').innerHTML=arr.map(d=>{
     let prev=esc(d.first);
     if(q && !/^\d+$/.test(q) && d.t){const line=d.t.split('\n').find(l=>l.includes(q))||d.first;prev=esc(line.trim()).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
     if(d.pdf) prev='텔레그램에 PDF 파일로만 올라온 글이라 본문이 없어요';
-    return `<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span><span class="date">${d.label}</span></div><div class="prev">${prev}</div></button>`;
+    return `<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span><span class="date">${d.label}</span></div><div class="prev">${prev}</div>${d.k&&d.k.length?`<div class="tags">${d.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</button>`;
   }).join('') || '<div class="count">찾는 글이 없어요.</div>';
   $('items').querySelectorAll('.item:not(.na)').forEach(b=>b.onclick=()=>open(+b.dataset.n));
 }
@@ -189,7 +191,7 @@ function renderRanges(){
 function renderGrid(){
   const have=new Map(DATA.map(d=>[d.n,d]));let html='',cnt=0;
   for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d)cnt++;
-    html+=`<button class="${d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}">${n}</button>`;}
+    html+=`<button class="${d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}</span>${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
   $('grid').innerHTML=html;
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
