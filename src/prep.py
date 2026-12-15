@@ -18,6 +18,11 @@ import os
 have={i['n'] for i in items}
 for n,d in json.load(open('extra/dates.json')).items():
     if int(n) not in have: items.append({'n':int(n),'d':d,'t':open(f'extra/{n}.txt').read().strip()})
+RENUM={122:112}
+for i in items:
+    if i['n'] in RENUM and i['t'].startswith(f"2026년 성령 사연 {i['n']}"):
+        old=i['n']; i['n']=RENUM[old]
+        i['t']=i['t'].replace(f"2026년 성령 사연 {old}",f"2026년 성령 사연 {i['n']}",1)+f"\n\n※ 원래 글에는 {old}번으로 잘못 적혀 올라왔어요"
 items.sort(key=lambda i:i['n'])
 kiwi=Kiwi()
 STOP=set('하나님 성령 선생 말씀 사연 성령님 너희 나 우리 자 것 때 사람 안녕 평강 일 수 년 말 소리 오늘 생각 예수 예수님 성자 하나 마음 그것 이것 거기 여기 모두 자기 위 날 번 중 뜻 섭리사 시대 역사 세상 행 내 네 저 등 속 앞 뒤 곳 때문 이 그 저것 누구 무엇 다음 동안 지금 가지 정도 처음 2026 년도'.split())
