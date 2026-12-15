@@ -41,16 +41,26 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 .size{margin-left:auto}
 .nav{display:flex;justify-content:space-between;margin-top:14px}
 .hint{font-size:13px;color:var(--muted);margin-top:10px}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;background:var(--line);border-radius:12px;padding:3px}
+#tabs button{border:0;background:transparent;border-radius:10px;padding:9px;font-size:16px;font-weight:600;color:var(--muted);cursor:pointer}
+#tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+#grid button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
+#grid button.has{border-color:var(--acc);color:var(--acc)}
+#grid button.no{opacity:.35;cursor:default;font-weight:400}
+.legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
 <body>
 <header>
   <h1>2026 성령 사연 모음</h1>
   <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
+  <div id="tabs"><button data-t="m" class="on">월별</button><button data-t="n">번호</button></div>
   <div id="months"></div>
 </header>
 <main>
   <section id="list"><div class="count" id="count"></div><div id="items"></div></section>
+  <section id="nums" style="display:none"><div class="count" id="ncount"></div><div id="grid"></div></section>
   <section id="view">
     <div class="bar">
       <button id="back">← 목록</button>
@@ -96,7 +106,7 @@ let words=[], pos=0, size=21;
 const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function open(n){
   stopMic(); cur=DATA.find(d=>d.n===n); if(!cur) return;
-  $('list').style.display='none'; $('view').style.display='block';
+  $('list').style.display='none'; $('nums').style.display='none'; $('view').style.display='block';
   const paras=cur.t.split(/\n\s*\n/);
   let idx=0, html='';
   words=[];
@@ -162,11 +172,34 @@ function startMic(){
 function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 읽기 시작'; $('mic').className='primary'; }
 $('mic').onclick=()=>listening?stopMic():startMic();
 $('reset').onclick=()=>setPos(0);
-$('back').onclick=()=>{stopMic();$('view').style.display='none';$('list').style.display='block';};
+$('back').onclick=()=>{stopMic();$('view').style.display='none';showHome();};
 $('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
 $('minus').onclick=()=>{size=Math.max(15,size-2);$('text').style.fontSize=size+'px';};
-$('q').oninput=renderList;
-$('sf').onsubmit=e=>{e.preventDefault();$('q').blur();if($('view').style.display==='block'){stopMic();$('view').style.display='none';$('list').style.display='block';}renderList();window.scrollTo(0,0);};
+$('q').oninput=()=>{ if(tab!=='m') setTab('m'); else if($('view').style.display==='block'){stopMic();$('view').style.display='none';$('list').style.display='block';} renderList(); };
+$('sf').onsubmit=e=>{e.preventDefault();$('q').blur();if(tab!=='m')setTab('m');if($('view').style.display==='block'){stopMic();$('view').style.display='none';$('list').style.display='block';}renderList();window.scrollTo(0,0);};
+
+const TOTAL=Math.max(245,...DATA.map(d=>d.n));
+let tab='m', range=null;
+const ranges=[];for(let s=1;s<=TOTAL;s+=50)ranges.push([s,Math.min(s+49,TOTAL)]);
+range=ranges.find(r=>DATA.some(d=>d.n>=r[0]&&d.n<=r[1]))||ranges[0];
+function renderRanges(){
+  $('months').innerHTML=ranges.map((r,i)=>`<button data-i="${i}" class="${r===range?'on':''}">${r[0]}~${r[1]}</button>`).join('');
+  $('months').querySelectorAll('button').forEach(b=>b.onclick=()=>{range=ranges[+b.dataset.i];renderRanges();renderGrid();});
+}
+function renderGrid(){
+  const have=new Map(DATA.map(d=>[d.n,d]));let html='',cnt=0;
+  for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d)cnt++;
+    html+=`<button class="${d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}">${n}</button>`;}
+  $('grid').innerHTML=html;
+  $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
+  $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
+}
+function setTab(t){tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  stopMic();$('view').style.display='none';
+  if(t==='m'){$('nums').style.display='none';$('list').style.display='block';renderMonths();renderList();}
+  else{$('list').style.display='none';$('nums').style.display='block';renderRanges();renderGrid();}}
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+function showHome(){ if(tab==='n'){$('nums').style.display='block';} else $('list').style.display='block'; }
 renderMonths(); renderList();
 </script>
 </body>
