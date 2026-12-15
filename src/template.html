@@ -62,7 +62,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 <header>
   <h1>2026 성령 사연 모음</h1>
   <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
-  <div id="tabs"><button data-t="m" class="on">월별</button><button data-t="n">번호</button></div>
+  <div id="tabs"><button data-t="n" class="on">번호</button><button data-t="m">월별</button></div>
   <div id="months"></div>
   <div id="weeks"></div>
 </header>
@@ -223,7 +223,7 @@ function setTab(t){tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.class
   else{$('weeks').innerHTML='';$('list').style.display='none';$('nums').style.display='block';renderRanges();renderGrid();}}
 $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 function showHome(){ if(tab==='n'){$('nums').style.display='block';} else $('list').style.display='block'; }
-renderMonths(); renderList();
+setTab('n');
 </script>
 </body>
 </html>
