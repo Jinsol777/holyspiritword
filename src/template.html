@@ -59,6 +59,8 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #grid button.pdf{opacity:.6;cursor:default;border-style:dashed}
 #hero{margin:28px 0 8px;text-align:center}#hero img{display:block;width:100%;max-width:520px;max-height:240px;object-fit:contain;margin:0 auto;background:#fff;border-radius:12px}#hero figcaption{margin-top:6px;font-size:13px;color:var(--muted)}
 .mk{color:#1d5fd1;font-weight:800;font-size:.85em}
+#text{position:relative}
+#here{position:absolute;z-index:3;display:none;white-space:nowrap;border:0;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;background:var(--acc);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;line-height:1.2}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -83,7 +85,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
       <button id="reset">처음부터</button>
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
-    <div id="status">말씀 따라 읽기를 누르고 소리 내어 읽으면, 읽은 단어가 빨간색으로 바뀌어요. 단어를 누르면 그 위치부터 이어서 읽을 수 있어요.</div>
+    <div id="status">말씀 따라 읽기를 누르고 소리 내어 읽으면, 읽은 단어가 빨간색으로 바뀌어요. 단어를 누르면 그 위치부터 이어서 읽을 수 있어요. 👉 단어를 누르면 옆에 <b>🎤 여기부터 읽기</b> 버튼이 나와요.</div>
     <div id="text"></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
   </section>
@@ -145,12 +147,23 @@ function open(n){
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
   });
   $('text').innerHTML=html+(cur.imgs||[]).map((s,i)=>`<img src="${esc(s)}" alt="${cur.n}번 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:10px;margin:16px 0 0;background:#fff">`).join(''); $('text').style.fontSize=size+'px';
-  $('text').querySelectorAll('.w').forEach(s=>s.onclick=()=>setPos(+s.dataset.i));
+  $('text').querySelectorAll('.w').forEach(s=>s.onclick=e=>{e.stopPropagation();setPos(+s.dataset.i);showHere(s);});
   setPos(0); window.scrollTo(0,0);
   const i=DATA.filter(d=>!d.pdf).findIndex(d=>d.n===n), list=DATA.filter(d=>!d.pdf);
   $('prevB').style.visibility=i>0?'visible':'hidden'; $('nextB').style.visibility=i<list.length-1?'visible':'hidden';
   $('prevB').onclick=()=>open(list[i-1].n); $('nextB').onclick=()=>open(list[i+1].n);
 }
+function showHere(s){
+  let b=$('here'); if(!b){ b=document.createElement('button'); b.id='here'; b.type='button'; b.textContent='🎤 여기부터 읽기';
+    b.onclick=e=>{e.stopPropagation(); b.style.display='none'; if(!listening) startMic();}; }
+  if(listening){ b.style.display='none'; return; }
+  $('text').appendChild(b); b.style.display='block';
+  const t=$('text').getBoundingClientRect(), r=s.getBoundingClientRect();
+  let x=r.right-t.left+6, y=r.top-t.top+(r.height-34)/2;
+  const bw=b.offsetWidth||140; if(x+bw>t.width-6){ x=Math.max(6,r.left-t.left); y=r.bottom-t.top+4; }
+  b.style.left=x+'px'; b.style.top=y+'px';
+}
+document.addEventListener('click',e=>{ const b=$('here'); if(b&&!b.contains(e.target)&&!(e.target.classList&&e.target.classList.contains('w'))) b.style.display='none'; });
 function setPos(p){
   pos=Math.max(0,Math.min(p,words.length));
   $('text').querySelectorAll('.w').forEach((s,i)=>{s.classList.toggle('read',i<pos);s.classList.toggle('cur',i===pos);});
@@ -178,7 +191,7 @@ if(window.claude&&window.claude.use){ window.claude.use('dictation').then(d=>{ i
   d.onPartial(({text})=>feed(text,false)); d.onFinal(({text})=>feed(text,true));
   d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; } });
 }).catch(()=>{}); }
-function startMic(){
+function startMic(){ const hb=$('here'); if(hb) hb.style.display='none';
   if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
     listening=true; $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.'; return; }
   if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 카카오톡·텔레그램 안이라면 ⋮ 메뉴의 “다른 브라우저로 열기”로 크롬에서 열어주세요.'; return; }
