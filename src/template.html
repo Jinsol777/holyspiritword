@@ -98,7 +98,8 @@ body:has(#view[style*="block"]) header{position:static}
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
-    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">처음부터 다시 듣기</button></div>
+    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">↺ 처음부터</button><button id="ttsCfg">⚙ 속도·목소리</button></div>
+    <div id="ttsSet" class="bar" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><span style="font-size:14px;color:var(--muted)">속도</span><span id="ttsRates" style="display:flex;gap:5px"></span><span style="font-size:14px;color:var(--muted);margin-left:6px">목소리</span><select id="ttsVoices" style="font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%"></select></div>
     <div id="text"></div>
     <div id="qbar" class="bar" style="display:none;margin-top:12px"><span id="qscore" style="font-weight:700"></span><button id="qans">정답 보기</button><button id="qre">다시 풀기</button><button id="qback">읽기로 돌아가기</button></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
@@ -162,7 +163,7 @@ function open(n){
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));raw.push(w);return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
     if(idx>p0) paraR.push([p0,idx]);
   });
-  $('tts').style.display=TTS.has(cur.n)&&window.speechSynthesis?'flex':'none';
+  $('tts').style.display=TTS.has(cur.n)&&window.speechSynthesis?'flex':'none'; $('ttsSet').style.display='none';
   $('text').innerHTML=html+(cur.imgs||[]).map((s,i)=>`<img src="${esc(s)}" alt="${cur.n}번 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:10px;margin:16px 0 0;background:#fff">`).join(''); $('text').style.fontSize=size+'px';
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=e=>{e.stopPropagation();setPos(+s.dataset.i);showHere(s);});
   setPos(0); window.scrollTo(0,0);
@@ -235,13 +236,22 @@ $('mic').onclick=()=>listening?stopMic():startMic();
 // ---------- 읽어주기 (TTS) ----------
 const TTS=new Set([249]); // 읽어주기 시험 적용 글
 let raw=[], paraR=[], ttsOn=false, ttsVoice=null, ttsId=0;
-function pickVoice(){ const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); ttsVoice=vs.find(v=>/google/i.test(v.name))||vs[0]||null; }
+let ttsRate=+(localStorage.getItem('tts_rate')||1);
+const RATES=[0.8,1,1.2,1.5];
+function renderTTSSet(){
+  $('ttsRates').innerHTML=RATES.map(r=>`<button data-r="${r}" class="${r===ttsRate?'primary':''}">${r}배</button>`).join('');
+  $('ttsRates').querySelectorAll('button').forEach(b=>b.onclick=()=>{ttsRate=+b.dataset.r;try{localStorage.setItem('tts_rate',ttsRate)}catch(e){}renderTTSSet();ttsRestart();});
+  const vs=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)):[];
+  $('ttsVoices').innerHTML=vs.length?vs.map((v,i)=>`<option value="${esc(v.name)}" ${ttsVoice&&v.name===ttsVoice.name?'selected':''}>${esc(v.name.replace(/^(Google|Microsoft)\s*/,''))}</option>`).join(''):'<option>기본 목소리</option>';
+}
+function ttsRestart(){ if(ttsOn) startTTS(pos); }
+function pickVoice(){ const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); const saved=localStorage.getItem('tts_voice'); ttsVoice=vs.find(v=>v.name===saved)||vs.find(v=>/google/i.test(v.name))||vs[0]||null; if($('ttsVoices')) renderTTSSet(); }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 function ttsBtn(){ $('ttsPlay').textContent=ttsOn?'⏸ 멈춤':'🔊 듣기'; $('ttsPlay').className=ttsOn?'stop':'primary'; }
 function speakFrom(start){
   const pr=paraR.find(([a,b])=>start<b); if(!pr||!ttsOn){ ttsOn=false; ttsBtn(); if(!pr) setPos(words.length); return; }
   const s0=Math.max(start,pr[0]), e=pr[1], ws=raw.slice(s0,e), offs=[]; let c=0; ws.forEach(w=>{offs.push(c);c+=w.length+1;});
-  const id=ttsId, u=new SpeechSynthesisUtterance(ws.join(' ')); u.lang='ko-KR'; if(ttsVoice) u.voice=ttsVoice; u.rate=1;
+  const id=ttsId, u=new SpeechSynthesisUtterance(ws.join(' ')); u.lang='ko-KR'; if(ttsVoice) u.voice=ttsVoice; u.rate=ttsRate;
   u.onboundary=ev=>{ if(!ttsOn||id!==ttsId) return; let k=0; while(k+1<offs.length&&offs[k+1]<=ev.charIndex) k++; setPos(s0+k); };
   u.onend=()=>{ if(!ttsOn||id!==ttsId) return; setPos(e); speakFrom(e); };
   u.onerror=()=>{ if(ttsOn&&id===ttsId){ ttsOn=false; ttsBtn(); } };
@@ -252,12 +262,14 @@ function startTTS(from){ stopMic(); speechSynthesis.cancel(); ttsId++; ttsOn=tru
   speakFrom(from>=words.length?0:from); }
 function stopTTS(){ if(!ttsOn) return; ttsOn=false; ttsId++; if(window.speechSynthesis) speechSynthesis.cancel(); ttsBtn(); }
 $('ttsPlay').onclick=()=>ttsOn?stopTTS():startTTS(pos);
+$('ttsCfg').onclick=()=>{ const o=$('ttsSet').style.display==='none'; $('ttsSet').style.display=o?'flex':'none'; if(o) renderTTSSet(); };
+$('ttsVoices').onchange=e=>{ const v=speechSynthesis.getVoices().find(v=>v.name===e.target.value); if(v){ ttsVoice=v; try{localStorage.setItem('tts_voice',v.name)}catch(_){} ttsRestart(); } };
 $('ttsRe').onclick=()=>{ setPos(0); startTTS(0); };
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
 const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function startQuiz(){
-  stopMic(); stopTTS(); $('tts').style.display='none'; quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
+  stopMic(); stopTTS(); $('tts').style.display='none'; $('ttsSet').style.display='none'; quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
   const qz=new Map(cur.qz.map(([i,w])=>[i,w])); let idx=0, html='';
   cur.t.split(/\n\s*\n/).forEach(p=>{
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
