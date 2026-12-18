@@ -163,7 +163,7 @@ function open(n){
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));raw.push(w);return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
     if(idx>p0) paraR.push([p0,idx]);
   });
-  $('tts').style.display=TTS.has(cur.n)&&window.speechSynthesis?'flex':'none'; $('ttsSet').style.display='none';
+  $('tts').style.display=(cur.au||TTS.has(cur.n)&&window.speechSynthesis)?'flex':'none'; $('ttsSet').style.display='none';
   $('text').innerHTML=html+(cur.imgs||[]).map((s,i)=>`<img src="${esc(s)}" alt="${cur.n}번 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:10px;margin:16px 0 0;background:#fff">`).join(''); $('text').style.fontSize=size+'px';
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=e=>{e.stopPropagation();setPos(+s.dataset.i);showHere(s);});
   setPos(0); window.scrollTo(0,0);
@@ -240,12 +240,25 @@ let ttsRate=+(localStorage.getItem('tts_rate')||1);
 const RATES=[0.8,1,1.2,1.5];
 function renderTTSSet(){
   $('ttsRates').innerHTML=RATES.map(r=>`<button data-r="${r}" class="${r===ttsRate?'primary':''}">${r}배</button>`).join('');
-  $('ttsRates').querySelectorAll('button').forEach(b=>b.onclick=()=>{ttsRate=+b.dataset.r;try{localStorage.setItem('tts_rate',ttsRate)}catch(e){}renderTTSSet();ttsRestart();});
-  const vs=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)):[];
-  $('ttsVoices').innerHTML=vs.length?vs.map((v,i)=>`<option value="${esc(v.name)}" ${ttsVoice&&v.name===ttsVoice.name?'selected':''}>${esc(v.name.replace(/^(Google|Microsoft)\s*/,''))}</option>`).join(''):'<option>기본 목소리</option>';
+  $('ttsRates').querySelectorAll('button').forEach(b=>b.onclick=()=>{ttsRate=+b.dataset.r;try{localStorage.setItem('tts_rate',ttsRate)}catch(e){}renderTTSSet(); if(ttsOn&&useFile()&&audio) audio.playbackRate=ttsRate; else ttsRestart();});
+  const vs=koVoices(), fileOn=useFile();
+  $('ttsVoices').innerHTML=(cur&&cur.au?`<option value="__file" ${fileOn?'selected':''}>인준 (남성, 기본)</option>`:'')+vs.map((v,i)=>`<option value="${esc(v.name)}" ${!fileOn&&ttsVoice&&v.name===ttsVoice.name?'selected':''}>폰 한국어 목소리 ${i+1}</option>`).join('')||'<option>폰 기본 목소리</option>';
 }
 function ttsRestart(){ if(ttsOn) startTTS(pos); }
-function pickVoice(){ const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); const saved=localStorage.getItem('tts_voice'); ttsVoice=vs.find(v=>v.name===saved)||vs.find(v=>/google/i.test(v.name))||vs[0]||null; if($('ttsVoices')) renderTTSSet(); }
+let audio=null;
+const useFile=()=>!!(cur&&cur.au)&&(localStorage.getItem('tts_voice')||'__file')==='__file';
+function playFile(from){
+  const tm=cur.au.tm;
+  if(!audio){ audio=new Audio(); audio.preload='auto'; }
+  if(!audio.src.endsWith(cur.au.src)) audio.src=cur.au.src;
+  const id=ttsId;
+  audio.ontimeupdate=()=>{ if(!ttsOn||id!==ttsId) return; const t=audio.currentTime; let k=pos; if(k>=tm.length||tm[k]>t) k=0; while(k+1<tm.length&&tm[k+1]<=t) k++; if(k!==pos) setPos(k); };
+  audio.onended=()=>{ if(id!==ttsId) return; ttsOn=false; ttsBtn(); setPos(words.length); };
+  const go=()=>{ audio.currentTime=tm[Math.min(from,tm.length-1)]||0; audio.playbackRate=ttsRate; audio.play().catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); } }); };
+  if(audio.readyState>=1) go(); else { audio.onloadedmetadata=()=>{ audio.onloadedmetadata=null; if(ttsOn&&id===ttsId) go(); }; audio.load(); }
+}
+const koVoices=()=>window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^ko[-_]KR$/i.test(v.lang)):[];
+function pickVoice(){ const vs=koVoices(); const saved=localStorage.getItem('tts_voice'); ttsVoice=vs.find(v=>v.name===saved)||vs.find(v=>/google/i.test(v.name))||vs[0]||null; if($('ttsVoices')) renderTTSSet(); }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 function ttsBtn(){ $('ttsPlay').textContent=ttsOn?'⏸ 멈춤':'🔊 듣기'; $('ttsPlay').className=ttsOn?'stop':'primary'; }
 function speakFrom(start){
@@ -259,11 +272,11 @@ function speakFrom(start){
   const c2=$('text').querySelector(`.w[data-i="${s0}"]`); if(c2){const r=c2.getBoundingClientRect(); if(r.top>innerHeight*0.7||r.top<80) c2.scrollIntoView({block:'center',behavior:'smooth'});}
 }
 function startTTS(from){ stopMic(); speechSynthesis.cancel(); ttsId++; ttsOn=true; ttsBtn(); const hb=$('here'); if(hb) hb.style.display='none';
-  speakFrom(from>=words.length?0:from); }
-function stopTTS(){ if(!ttsOn) return; ttsOn=false; ttsId++; if(window.speechSynthesis) speechSynthesis.cancel(); ttsBtn(); }
+  from=from>=words.length?0:from; if(useFile()) playFile(from); else speakFrom(from); }
+function stopTTS(){ if(!ttsOn) return; ttsOn=false; ttsId++; if(audio) audio.pause(); if(window.speechSynthesis) speechSynthesis.cancel(); ttsBtn(); }
 $('ttsPlay').onclick=()=>ttsOn?stopTTS():startTTS(pos);
 $('ttsCfg').onclick=()=>{ const o=$('ttsSet').style.display==='none'; $('ttsSet').style.display=o?'flex':'none'; if(o) renderTTSSet(); };
-$('ttsVoices').onchange=e=>{ const v=speechSynthesis.getVoices().find(v=>v.name===e.target.value); if(v){ ttsVoice=v; try{localStorage.setItem('tts_voice',v.name)}catch(_){} ttsRestart(); } };
+$('ttsVoices').onchange=e=>{ const val=e.target.value; if(val==='__file'){ try{localStorage.setItem('tts_voice','__file')}catch(_){} ttsRestart(); return; } const v=koVoices().find(v=>v.name===val); if(v){ ttsVoice=v; try{localStorage.setItem('tts_voice',v.name)}catch(_){} ttsRestart(); } };
 $('ttsRe').onclick=()=>{ setPos(0); startTTS(0); };
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
