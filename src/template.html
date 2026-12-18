@@ -247,7 +247,7 @@ function renderTTSSet(){
 function ttsRestart(){ if(ttsOn) startTTS(pos); }
 let audio=null;
 const useFile=()=>!!(cur&&cur.au)&&(localStorage.getItem('tts_voice')||'__file')==='__file';
-const TM={};
+const TM=window.TMALL||{};
 function playFile(from){
   const n=cur.n, id=ttsId;
   if(!TM[n]){ fetch(`audio/${n}.json`).then(r=>r.json()).then(t=>{ TM[n]=t; if(ttsOn&&id===ttsId&&cur.n===n) playFile(from); }).catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); $('status').textContent='음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; } }); return; }
