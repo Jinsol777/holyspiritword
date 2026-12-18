@@ -98,6 +98,7 @@ body:has(#view[style*="block"]) header{position:static}
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
+    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">처음부터 다시 듣기</button></div>
     <div id="text"></div>
     <div id="qbar" class="bar" style="display:none;margin-top:12px"><span id="qscore" style="font-weight:700"></span><button id="qans">정답 보기</button><button id="qre">다시 풀기</button><button id="qback">읽기로 돌아가기</button></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
@@ -150,15 +151,18 @@ function renderList(){
 let words=[], pos=0, size=21;
 const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function open(n){
-  stopMic(); endQuiz(); cur=DATA.find(d=>d.n===n); if(!cur) return;
+  stopMic(); stopTTS(); endQuiz(); cur=DATA.find(d=>d.n===n); if(!cur) return;
   $('list').style.display='none'; $('nums').style.display='none'; $('hero').style.display='none'; $('view').style.display='block';
   const paras=cur.t.split(/\n\s*\n/);
   let idx=0, html='';
-  words=[];
+  words=[]; raw=[]; paraR=[];
   paras.forEach(p=>{
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
-    html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
+    const p0=idx;
+    html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{words.push(norm(w));raw.push(w);return `<span class="w" data-i="${idx++}">${esc(w)}</span>`;}).join(' ')).join('<br>')+'</p>';
+    if(idx>p0) paraR.push([p0,idx]);
   });
+  $('tts').style.display=TTS.has(cur.n)&&window.speechSynthesis?'flex':'none';
   $('text').innerHTML=html+(cur.imgs||[]).map((s,i)=>`<img src="${esc(s)}" alt="${cur.n}번 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:10px;margin:16px 0 0;background:#fff">`).join(''); $('text').style.fontSize=size+'px';
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=e=>{e.stopPropagation();setPos(+s.dataset.i);showHere(s);});
   setPos(0); window.scrollTo(0,0);
@@ -181,7 +185,7 @@ document.addEventListener('click',e=>{ const b=$('here'); if(b&&!b.contains(e.ta
 function setPos(p){
   pos=Math.max(0,Math.min(p,words.length));
   $('text').querySelectorAll('.w').forEach((s,i)=>{s.classList.toggle('read',i<pos);s.classList.toggle('cur',i===pos);});
-  const c=$('text').querySelector('.w.cur'); if(c&&listening){const r=c.getBoundingClientRect();if(r.top>innerHeight*0.7||r.top<80)c.scrollIntoView({block:'center',behavior:'smooth'});}
+  const c=$('text').querySelector('.w.cur'); if(c&&(listening||ttsOn)){const r=c.getBoundingClientRect();if(r.top>innerHeight*0.7||r.top<80)c.scrollIntoView({block:'center',behavior:'smooth'});}
 }
 function similar(a,b){ if(!a||!b) return false; if(a===b) return true;
   if(b.startsWith(a)||a.startsWith(b)) return Math.min(a.length,b.length)>=1 && (Math.min(a.length,b.length)>=2 || a.length===b.length);
@@ -226,13 +230,34 @@ function startMic(){ const hb=$('here'); if(hb) hb.style.display='none';
   try{ rec.start(); listening=true; }catch(err){ $('status').textContent='음성 인식을 시작하지 못했어요.'; return; }
   $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.';
 }
-function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 따라읽기'; $('mic').className='primary'; }
+function stopMic(){ stopTTS(); const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 따라읽기'; $('mic').className='primary'; }
 $('mic').onclick=()=>listening?stopMic():startMic();
+// ---------- 읽어주기 (TTS) ----------
+const TTS=new Set([249]); // 읽어주기 시험 적용 글
+let raw=[], paraR=[], ttsOn=false, ttsVoice=null, ttsId=0;
+function pickVoice(){ const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); ttsVoice=vs.find(v=>/google/i.test(v.name))||vs[0]||null; }
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function ttsBtn(){ $('ttsPlay').textContent=ttsOn?'⏸ 멈춤':'🔊 듣기'; $('ttsPlay').className=ttsOn?'stop':'primary'; }
+function speakFrom(start){
+  const pr=paraR.find(([a,b])=>start<b); if(!pr||!ttsOn){ ttsOn=false; ttsBtn(); if(!pr) setPos(words.length); return; }
+  const s0=Math.max(start,pr[0]), e=pr[1], ws=raw.slice(s0,e), offs=[]; let c=0; ws.forEach(w=>{offs.push(c);c+=w.length+1;});
+  const id=ttsId, u=new SpeechSynthesisUtterance(ws.join(' ')); u.lang='ko-KR'; if(ttsVoice) u.voice=ttsVoice; u.rate=1;
+  u.onboundary=ev=>{ if(!ttsOn||id!==ttsId) return; let k=0; while(k+1<offs.length&&offs[k+1]<=ev.charIndex) k++; setPos(s0+k); };
+  u.onend=()=>{ if(!ttsOn||id!==ttsId) return; setPos(e); speakFrom(e); };
+  u.onerror=()=>{ if(ttsOn&&id===ttsId){ ttsOn=false; ttsBtn(); } };
+  speechSynthesis.speak(u);
+  const c2=$('text').querySelector(`.w[data-i="${s0}"]`); if(c2){const r=c2.getBoundingClientRect(); if(r.top>innerHeight*0.7||r.top<80) c2.scrollIntoView({block:'center',behavior:'smooth'});}
+}
+function startTTS(from){ stopMic(); speechSynthesis.cancel(); ttsId++; ttsOn=true; ttsBtn(); const hb=$('here'); if(hb) hb.style.display='none';
+  speakFrom(from>=words.length?0:from); }
+function stopTTS(){ if(!ttsOn) return; ttsOn=false; ttsId++; if(window.speechSynthesis) speechSynthesis.cancel(); ttsBtn(); }
+$('ttsPlay').onclick=()=>ttsOn?stopTTS():startTTS(pos);
+$('ttsRe').onclick=()=>{ setPos(0); startTTS(0); };
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
 const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function startQuiz(){
-  stopMic(); quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
+  stopMic(); stopTTS(); $('tts').style.display='none'; quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
   const qz=new Map(cur.qz.map(([i,w])=>[i,w])); let idx=0, html='';
   cur.t.split(/\n\s*\n/).forEach(p=>{
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
@@ -265,7 +290,7 @@ $('qre').onclick=startQuiz;
 $('qans').onclick=()=>{ $('text').querySelectorAll('.qb').forEach(b=>{ if(!b.classList.contains('ok')){ b.value=b.dataset.a; b.classList.remove('no'); b.classList.add('shown'); b.readOnly=true; } }); };
 $('qback2').onclick=()=>$('qback').click();
 $('qback').onclick=()=>{ const y=scrollY; open(cur.n); window.scrollTo(0,y); };
-$('back').onclick=()=>{stopMic();$('view').style.display='none';showHome();};
+$('back').onclick=()=>{stopMic();stopTTS();$('view').style.display='none';showHome();};
 $('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
 $('minus').onclick=()=>{size=Math.max(15,size-2);$('text').style.fontSize=size+'px';};
 $('q').oninput=()=>{ if(tab!=='m') setTab('m'); else if($('view').style.display==='block'){stopMic();$('view').style.display='none';$('list').style.display='block';} renderList(); };
