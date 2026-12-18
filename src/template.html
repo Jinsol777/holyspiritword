@@ -242,11 +242,11 @@ function startQuiz(){
   bs.forEach((b,j)=>{
     const check=fin=>{ const v=qn(b.value), a=qn(b.dataset.a);
       b.classList.remove('ok','no');
-      if(v===a){ b.classList.add('ok'); b.readOnly=true; const nx=bs.slice(j+1).find(x=>!x.readOnly)||bs.find(x=>!x.readOnly); if(nx&&!fin) nx.focus(); }
+      if(v===a){ b.classList.add('ok'); b.readOnly=true; if(!fin) b.blur(); }
       else if(v&&(fin||v.length>=a.length)) b.classList.add('no');
       score(); };
     b.oninput=()=>check(false); b.onblur=()=>check(true);
-    b.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); check(true); const nx=bs.slice(j+1).find(x=>!x.readOnly); if(nx) nx.focus(); else b.blur(); } };
+    b.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); b.blur(); } };
   });
   score(); window.scrollTo(0,0);
 }
