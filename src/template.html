@@ -8,7 +8,7 @@
 <style>:root[data-theme=dark]{--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16171a;--card:#212328;--ink:#eee;--muted:#aaa;--line:#33363d}}</style>
 <style>
-:root{--bg:#f7f5f0;--card:#fff;--ink:#222;--muted:#777;--line:#e6e1d6;--acc:#3b6fb6;--done:#e85d75;--cur:#ffd84d}
+:root{--bg:#f7f5f0;--card:#fff;--ink:#222;--muted:#777;--line:#e6e1d6;--acc:#3b6fb6;--done:#e85d75;--cur:#ffd84d;--sky:#4fb3ea}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
 header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--line);z-index:5}
@@ -16,7 +16,7 @@ h1{font-size:20px;margin:0 0 10px}
 #q{flex:1;width:100%;font-size:17px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 #months{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}
 #months button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:15px;cursor:pointer}
-#months button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#months button.on{background:var(--sky);color:#fff;border-color:var(--sky)}
 main{max-width:760px;margin:0 auto;padding:12px 16px 80px}
 .item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin:0 0 9px;cursor:pointer;font:inherit;color:inherit}
 .item:hover{border-color:var(--acc)}
@@ -30,7 +30,12 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #view{display:none}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px;font-size:15px;cursor:pointer}
-.bar button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar button.primary{background:var(--sky);color:#fff;border-color:var(--sky)}
+#view>.bar:first-child{position:sticky;top:0;z-index:6;background:var(--bg);margin:0 -16px 12px;padding:8px 16px;flex-wrap:nowrap;gap:6px;border-bottom:1px solid var(--line)}
+#view>.bar:first-child button{white-space:nowrap;padding:8px 10px}
+body:has(#view[style*="block"]) header{position:static}
+@media (max-width:420px){#view>.bar:first-child button{font-size:14px;padding:8px 8px}#view>.bar:first-child{gap:5px}}
+@media (max-width:380px){#view>.bar:first-child button{font-size:13.5px;padding:7px 6px}#view>.bar:first-child{gap:4px;margin:0 -12px 12px;padding:8px 12px}.size{gap:3px}}
 .bar button.stop{background:var(--done);color:#fff;border-color:var(--done)}
 #status{font-size:14px;color:var(--muted)}
 #text{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 18px;font-size:21px;line-height:1.9;word-break:keep-all}
@@ -38,7 +43,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #text .w.read{color:var(--done)}
 #text .w.cur{background:var(--cur)}
 #text p{margin:0 0 1em}
-.size{margin-left:auto}
+.size{margin-left:auto;display:flex;gap:4px;flex:none}
 .nav{display:flex;justify-content:space-between;margin-top:14px}
 .hint{font-size:13px;color:var(--muted);margin-top:10px}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:10px;background:var(--line);border-radius:12px;padding:3px}
@@ -75,7 +80,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 <header>
   <h1>읽으면 따라오는 성령 사연 2026</h1>
   <p class="sub">🎤 말씀을 소리 내어 읽으면, 읽은 곳까지 색이 따라와요. 단어를 누르면 거기서부터 읽을 수 있어요</p>
-  <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--acc);color:#fff;cursor:pointer">검색</button></form>
+  <form id="sf" style="display:flex;gap:8px"><input id="q" type="search" enterkeyhint="search" placeholder="번호(예: 165)나 단어(예: 기도)로 검색"><button id="sb" type="submit" style="flex:none;border:0;border-radius:12px;padding:0 18px;font-size:17px;background:var(--sky);color:#fff;cursor:pointer">검색</button></form>
   <div id="tabs"><button data-t="n" class="on">번호</button><button data-t="m">월별</button></div>
   <div id="months"></div>
   <div id="weeks"></div>
@@ -87,7 +92,7 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
   <section id="view">
     <div class="bar">
       <button id="back">← 목록</button>
-      <button id="mic" class="primary">🎤 말씀 따라 읽기</button>
+      <button id="mic" class="primary">🎤 따라읽기</button>
       <button id="quizB">✏️ 성령 퀴즈</button>
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
@@ -197,10 +202,10 @@ if(window.claude&&window.claude.use){ window.claude.use('dictation').then(d=>{ i
   const feed=(text,fin)=>{ const ws=text.trim().split(/\s+/).filter(Boolean); const upto=fin?ws.length:Math.max(dictDone,ws.length-1);
     for(let i=dictDone;i<upto;i++) hear(ws[i]); dictDone=fin?0:upto; };
   d.onPartial(({text})=>feed(text,false)); d.onFinal(({text})=>feed(text,true));
-  d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; } });
+  d.onState(({state})=>{ if(state!=='listening'&&listening){ listening=false; $('mic').textContent='🎤 따라읽기'; $('mic').className='primary'; } });
 }).catch(()=>{}); }
 function startMic(){ const hb=$('here'); if(hb) hb.style.display='none';
-  if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
+  if(dict){ dictDone=0; dict.start().then(()=>{}).catch(err=>{ listening=false; $('mic').textContent='🎤 따라읽기'; $('mic').className='primary'; $('status').textContent='마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요.'; });
     listening=true; $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.'; return; }
   if(!SR){ $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요. 카카오톡·텔레그램 안이라면 ⋮ 메뉴의 “다른 브라우저로 열기”로 크롬에서 열어주세요.'; return; }
   rec=new SR(); rec.lang='ko-KR'; rec.continuous=true; rec.interimResults=true;
@@ -220,7 +225,7 @@ function startMic(){ const hb=$('here'); if(hb) hb.style.display='none';
   try{ rec.start(); listening=true; }catch(err){ $('status').textContent='음성 인식을 시작하지 못했어요.'; return; }
   $('mic').textContent='⏹ 읽기 멈춤'; $('mic').className='stop'; $('status').textContent='듣고 있어요… 소리 내어 읽어 주세요.';
 }
-function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; }
+function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 따라읽기'; $('mic').className='primary'; }
 $('mic').onclick=()=>listening?stopMic():startMic();
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
