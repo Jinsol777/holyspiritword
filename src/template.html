@@ -94,6 +94,7 @@ body:has(#view[style*="block"]) header{position:static}
       <button id="back">← 목록</button>
       <button id="mic" class="primary">🎤 따라읽기</button>
       <button id="quizB">✏️ 성령 퀴즈</button>
+      <button id="qback2" class="primary" style="display:none">📖 읽기로 돌아가기</button>
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
@@ -242,7 +243,7 @@ function startQuiz(){
     }).join(' ')).join('<br>')+'</p>';
   });
   $('text').innerHTML=html; $('text').style.fontSize=size+'px';
-  $('qbar').style.display='flex'; $('mic').style.display='none'; $('quizB').style.display='none';
+  $('qbar').style.display='flex'; $('qback2').style.display=''; $('mic').style.display='none'; $('quizB').style.display='none';
   $('status').textContent='빈칸을 눌러 알맞은 단어를 써 보세요.';
   const bs=[...$('text').querySelectorAll('.qb')];
   bs.forEach((b,j)=>{
@@ -259,10 +260,11 @@ function startQuiz(){
 }
 function score(){ const bs=[...$('text').querySelectorAll('.qb')], ok=bs.filter(b=>b.classList.contains('ok')).length;
   $('qscore').textContent=`${bs.length}개 중 ${ok}개 맞음`+(ok===bs.length?' 🎉':''); }
-function endQuiz(){ quizOn=false; $('qbar').style.display='none'; $('mic').style.display=''; $('status').textContent=''; }
+function endQuiz(){ quizOn=false; $('qbar').style.display='none'; $('qback2').style.display='none'; $('mic').style.display=''; $('status').textContent=''; }
 $('quizB').onclick=startQuiz;
 $('qre').onclick=startQuiz;
 $('qans').onclick=()=>{ $('text').querySelectorAll('.qb').forEach(b=>{ if(!b.classList.contains('ok')){ b.value=b.dataset.a; b.classList.remove('no'); b.classList.add('shown'); b.readOnly=true; } }); };
+$('qback2').onclick=()=>$('qback').click();
 $('qback').onclick=()=>{ const y=scrollY; open(cur.n); window.scrollTo(0,y); };
 $('back').onclick=()=>{stopMic();$('view').style.display='none';showHome();};
 $('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
