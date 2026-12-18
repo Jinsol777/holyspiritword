@@ -233,7 +233,7 @@ function startQuiz(){
     const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
     html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{const i=idx++, a=qz.get(i);
       if(!a) return esc(w);
-      const k=w.indexOf(a); return esc(w.slice(0,k))+`<input class="qb" data-a="${esc(a)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${a.length*1.15+0.8}em" aria-label="빈칸">`+esc(w.slice(k+a.length));
+      const k=w.indexOf(a); return esc(w.slice(0,k))+`<input class="qb" enterkeyhint="done" tabindex="-1" data-a="${esc(a)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${a.length*1.15+0.8}em" aria-label="빈칸">`+esc(w.slice(k+a.length));
     }).join(' ')).join('<br>')+'</p>';
   });
   $('text').innerHTML=html; $('text').style.fontSize=size+'px';
