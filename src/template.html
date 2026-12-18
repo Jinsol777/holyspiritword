@@ -230,7 +230,6 @@ function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.st
 $('mic').onclick=()=>listening?stopMic():startMic();
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
-const INSTANT=new Set([209]); // 칸을 벗어나면 바로 정답으로 바뀌는 글
 const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function startQuiz(){
   stopMic(); quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
@@ -250,7 +249,7 @@ function startQuiz(){
     const check=fin=>{ const v=qn(b.value), a=qn(b.dataset.a);
       b.classList.remove('ok','no');
       if(v===a){ b.classList.add('ok'); b.readOnly=true; if(!fin) b.blur(); }
-      else if(v&&fin&&INSTANT.has(cur.n)){ b.value=b.dataset.a; b.classList.add('no'); b.readOnly=true; }
+      else if(v&&fin){ b.value=b.dataset.a; b.classList.add('no'); b.readOnly=true; }
       else if(v&&(fin||v.length>=a.length)) b.classList.add('no');
       score(); };
     b.oninput=()=>check(false); b.onblur=()=>check(true);

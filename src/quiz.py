@@ -1,9 +1,9 @@
-# 성령 퀴즈: 200번 이상 글에 빈칸(qz) 정보를 넣는다. 실행: python3 quiz.py (items.json 갱신)
+# 성령 퀴즈: 모든 글에 빈칸(qz) 정보를 넣는다. 실행: python3 quiz.py (items.json 갱신)
 import json,re,math,collections
 from kiwipiepy import Kiwi
 items=json.load(open('items.json',encoding='utf-8'))
 kiwi=Kiwi()
-STOP=set('하나님 성령 선생 말씀 사연 성령님 너희 우리 사람 안녕 평강 소리 오늘 생각 예수 예수님 성자 하나 마음 그것 이것 거기 여기 모두 자기 때문 누구 무엇 다음 동안 지금 가지 정도 처음 2026 년도 자들 이야기 그때 이제 하루 그대로 그거 이거 저거 얼마 만큼 이상 때문'.split())
+STOP=set('하나님 성령 선생 말씀 사연 성령님 너희 우리 사람 안녕 평강 소리 오늘 생각 예수 예수님 성자 하나 마음 그것 이것 거기 여기 모두 자기 때문 누구 무엇 다음 동안 지금 가지 정도 처음 2026 년도 자들 이야기 그때 이제 하루 그대로 그날 그거 이거 저거 얼마 만큼 이상 때문'.split())
 def toks(t):
     out=[]
     for p in re.split(r'\n\s*\n',t):
@@ -20,7 +20,7 @@ df=collections.Counter(w for ts in docs.values() for w in set(ts)); N=len(docs)
 ref=len(toks(next(i for i in items if i['n']==246)['t'])[1:])
 for it in items:
     it.pop('qz',None)
-    if it['n']<200 or not it.get('t'): continue
+    if not it.get('t'): continue
     tk=toks(it['t']); body=len(tk)  # 0..: 제목 토큰은 건너뜀
     title_len=len(it['t'].split('\n')[0].split())
     want=min(20,max(4,round(7*(body-title_len)/ref)))
