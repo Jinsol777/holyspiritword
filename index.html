@@ -112,8 +112,8 @@ if(h(v)===H){try{localStorage.setItem('sl_ok2',JSON.stringify({h:H,t:Date.now()}
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
-    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">↺ 처음부터</button><button id="ttsCfg">⚙ 속도·목소리</button></div>
-    <div id="ttsSet" class="bar" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><span style="font-size:14px;color:var(--muted)">속도</span><span id="ttsRates" style="display:flex;gap:5px"></span><span style="font-size:14px;color:var(--muted);margin-left:6px">목소리</span><select id="ttsVoices" style="font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%"></select></div>
+    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">↺ 처음부터</button><button id="ttsCfg">⚙ 속도·목소리</button><button id="ttsMore" class="primary" style="display:none">▶ 더 듣기</button></div>
+    <div id="ttsSet" class="bar" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><span style="font-size:14px;color:var(--muted)">속도</span><span id="ttsRates" style="display:flex;gap:5px"></span><span style="font-size:14px;color:var(--muted);margin-left:6px">목소리</span><span style="font-size:14px;color:var(--muted);margin-left:6px">이어듣기</span><button id="ttsCont"></button><select id="ttsVoices" style="font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%"></select></div>
     <div id="text"></div>
     <div id="qbar" class="bar" style="display:none;margin-top:12px"><span id="qscore" style="font-weight:700"></span><button id="qans">정답 보기</button><button id="qre">다시 풀기</button><button id="qback">읽기로 돌아가기</button></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
@@ -166,7 +166,7 @@ function renderList(){
 let words=[], pos=0, size=21;
 const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function open(n){
-  stopMic(); stopTTS(); endQuiz(); cur=DATA.find(d=>d.n===n); if(!cur) return;
+  stopMic(); stopTTS(); endAsk(); endQuiz(); cur=DATA.find(d=>d.n===n); if(!cur) return;
   $('list').style.display='none'; $('nums').style.display='none'; $('hero').style.display='none'; $('view').style.display='block';
   const paras=cur.t.split(/\n\s*\n/);
   let idx=0, html='';
@@ -269,7 +269,8 @@ function playFile(from){
   if(!audio){ audio=new Audio(); audio.preload='auto'; }
   if(!audio.src.endsWith(src)) audio.src=src;
   audio.ontimeupdate=()=>{ if(!ttsOn||id!==ttsId) return; const t=audio.currentTime; let k=pos; if(k>=tm.length||tm[k]>t) k=0; while(k+1<tm.length&&tm[k+1]<=t) k++; if(k!==pos) setPos(k); };
-  audio.onended=()=>{ if(id!==ttsId) return; ttsOn=false; ttsBtn(); setPos(words.length); };
+  audio.onended=()=>{ if(id!==ttsId) return; ttsOn=false; ttsBtn(); setPos(words.length); onFileEnd(); };
+  if(contOn()){ const nx=nextAu(); let pre=false; audio.onprogress=null; const tu=audio.ontimeupdate; audio.ontimeupdate=()=>{ tu(); if(!pre&&nx&&audio.duration&&audio.duration-audio.currentTime<25){ pre=true; fetch(`audio/${nx.n}.mp3`).catch(()=>{}); if(!TM[nx.n]) fetch(`audio/${nx.n}.json`).then(r=>r.json()).then(t=>TM[nx.n]=t).catch(()=>{}); } }; }
   const go=()=>{ audio.currentTime=tm[Math.min(from,tm.length-1)]||0; audio.playbackRate=ttsRate; audio.play().catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); } }); };
   if(audio.readyState>=1) go(); else { audio.onloadedmetadata=()=>{ audio.onloadedmetadata=null; if(ttsOn&&id===ttsId) go(); }; audio.load(); }
 }
@@ -290,10 +291,39 @@ function speakFrom(start){
 function startTTS(from){ stopMic(); speechSynthesis.cancel(); ttsId++; ttsOn=true; ttsBtn(); const hb=$('here'); if(hb) hb.style.display='none';
   from=from>=words.length?0:from; if(useFile()) playFile(from); else speakFrom(from); }
 function stopTTS(){ if(!ttsOn) return; ttsOn=false; ttsId++; if(audio) audio.pause(); if(window.speechSynthesis) speechSynthesis.cancel(); ttsBtn(); }
-$('ttsPlay').onclick=()=>ttsOn?stopTTS():startTTS(pos);
+$('ttsPlay').onclick=()=>{ endAsk(); if(ttsOn) stopTTS(); else { contCount=0; startTTS(pos); } };
 $('ttsCfg').onclick=()=>{ const o=$('ttsSet').style.display==='none'; $('ttsSet').style.display=o?'flex':'none'; if(o) renderTTSSet(); };
 $('ttsVoices').onchange=e=>{ const val=e.target.value; if(val==='__file'){ try{localStorage.setItem('tts_voice','__file')}catch(_){} ttsRestart(); return; } const v=koVoices().find(v=>v.name===val); if(v){ ttsVoice=v; try{localStorage.setItem('tts_voice',v.name)}catch(_){} ttsRestart(); } };
 $('ttsRe').onclick=()=>{ setPos(0); startTTS(0); };
+// ---------- 이어듣기 ----------
+let contCount=0, asking=false, askRec=null;
+const contOn=()=>localStorage.getItem('tts_cont')!=='0';
+const nextAu=()=>{ const l=DATA.filter(d=>d.au&&!d.pdf); const i=l.findIndex(d=>d.n===cur.n); return i>=0?l[i+1]:null; };
+function contLabel(){ $('ttsCont').textContent=contOn()?'켜짐':'꺼짐'; $('ttsCont').className=contOn()?'primary':''; }
+$('ttsCont').onclick=()=>{ try{localStorage.setItem('tts_cont',contOn()?'0':'1')}catch(e){} contLabel(); };
+contLabel();
+function goNext(){ const nx=nextAu(); endAsk(); if(!nx) return; contCount++; open(nx.n); startTTS(0); }
+function onFileEnd(){
+  if(!contOn()||!useFile()) return; const nx=nextAu(); if(!nx){ $('status').textContent='마지막 글까지 다 들었어요.'; return; }
+  if((contCount+1)%10) { goNext(); return; }
+  askMore();
+}
+function endAsk(){ if(asking&&audio) audio.pause(); asking=false; $('ttsMore').style.display='none'; if(askRec){ try{askRec.abort()}catch(e){} askRec=null; } }
+function askMore(){
+  asking=true; $('ttsMore').style.display=''; $('status').textContent='10개를 다 들었어요. 더 들으시려면 "응" 또는 "그래"라고 말하거나 ▶ 더 듣기를 누르세요.';
+  audio.onended=()=>{ if(!asking) return; listenYes(); }; audio.ontimeupdate=null;
+  audio.src='audio/ask.mp3'; audio.playbackRate=1; audio.play().catch(()=>{});
+}
+function listenYes(){
+  if(!SR){ return; }
+  const r=new SR(); askRec=r; r.lang='ko-KR'; r.continuous=false; r.interimResults=false;
+  r.onresult=e=>{ const t=[...e.results].map(x=>x[0].transcript).join(' ');
+    if(/아니|그만|싫|안\s*들/.test(t)){ endAsk(); $('status').textContent='이어듣기를 멈췄어요.'; }
+    else if(/응|그래|네|예|좋아|더|계속|들을/.test(t)){ contCount=-1; goNext(); } };
+  r.onerror=()=>{}; r.onend=()=>{ askRec=null; };
+  try{ r.start(); }catch(e){}
+}
+$('ttsMore').onclick=()=>{ contCount=-1; goNext(); };
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
 const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
