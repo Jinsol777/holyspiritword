@@ -62,6 +62,11 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 #text{position:relative}
 #here{position:absolute;z-index:3;display:none;white-space:nowrap;border:0;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;background:var(--acc);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer;line-height:1.2}
 #hero .credit{margin:56px 0 40px;font-size:14px;font-weight:400;color:var(--muted)}
+.qb{display:inline-block;font:inherit;color:var(--acc);font-weight:700;border:0;border-bottom:2px solid var(--acc);background:#eef3fb;border-radius:4px 4px 0 0;padding:0 2px;margin:0 1px;text-align:center;outline:none}
+.qb.ok{color:#1f8a4c;border-color:#1f8a4c;background:#e6f6ec}
+.qb.no{color:var(--done);border-color:var(--done);background:#fde9ed}
+.qb.shown{color:var(--muted);border-color:var(--muted);background:var(--line)}
+:root[data-theme=dark] .qb{background:#24344d}
 .legend{font-size:13px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -83,11 +88,12 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
     <div class="bar">
       <button id="back">← 목록</button>
       <button id="mic" class="primary">🎤 말씀 따라 읽기</button>
-      <button id="reset">처음부터</button>
+      <button id="quizB">✏️ 성령 퀴즈</button>
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
     <div id="text"></div>
+    <div id="qbar" class="bar" style="display:none;margin-top:12px"><span id="qscore" style="font-weight:700"></span><button id="qans">정답 보기</button><button id="qre">다시 풀기</button><button id="qback">읽기로 돌아가기</button></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
   </section>
 </main>
@@ -138,7 +144,7 @@ function renderList(){
 let words=[], pos=0, size=21;
 const norm=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
 function open(n){
-  stopMic(); cur=DATA.find(d=>d.n===n); if(!cur) return;
+  stopMic(); endQuiz(); cur=DATA.find(d=>d.n===n); if(!cur) return;
   $('list').style.display='none'; $('nums').style.display='none'; $('hero').style.display='none'; $('view').style.display='block';
   const paras=cur.t.split(/\n\s*\n/);
   let idx=0, html='';
@@ -151,6 +157,7 @@ function open(n){
   $('text').querySelectorAll('.w').forEach(s=>s.onclick=e=>{e.stopPropagation();setPos(+s.dataset.i);showHere(s);});
   setPos(0); window.scrollTo(0,0);
   const i=DATA.filter(d=>!d.pdf).findIndex(d=>d.n===n), list=DATA.filter(d=>!d.pdf);
+  $('quizB').style.display=cur.qz&&cur.qz.length?'':'none';
   $('prevB').style.visibility=i>0?'visible':'hidden'; $('nextB').style.visibility=i<list.length-1?'visible':'hidden';
   $('prevB').onclick=()=>open(list[i-1].n); $('nextB').onclick=()=>open(list[i+1].n);
 }
@@ -215,7 +222,41 @@ function startMic(){ const hb=$('here'); if(hb) hb.style.display='none';
 }
 function stopMic(){ const was=listening; listening=false; if(dict&&was){ dict.stop().catch(()=>{}); } if(rec){try{rec.stop();}catch(_){} rec=null;} $('mic').textContent='🎤 말씀 따라 읽기'; $('mic').className='primary'; }
 $('mic').onclick=()=>listening?stopMic():startMic();
-$('reset').onclick=()=>setPos(0);
+// ---------- 성령 퀴즈 ----------
+let quizOn=false;
+const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
+function startQuiz(){
+  stopMic(); quizOn=true; const hb=$('here'); if(hb) hb.style.display='none';
+  const qz=new Map(cur.qz.map(([i,w])=>[i,w])); let idx=0, html='';
+  cur.t.split(/\n\s*\n/).forEach(p=>{
+    const lines=p.split('\n').map(l=>l.trim()).filter(Boolean);
+    html+='<p>'+lines.map(l=>l.split(/\s+/).map(w=>{const i=idx++, a=qz.get(i);
+      if(!a) return esc(w);
+      const k=w.indexOf(a); return esc(w.slice(0,k))+`<input class="qb" data-a="${esc(a)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${a.length*1.15+0.8}em" aria-label="빈칸">`+esc(w.slice(k+a.length));
+    }).join(' ')).join('<br>')+'</p>';
+  });
+  $('text').innerHTML=html; $('text').style.fontSize=size+'px';
+  $('qbar').style.display='flex'; $('mic').style.display='none'; $('quizB').style.display='none';
+  $('status').textContent='빈칸을 눌러 알맞은 단어를 써 보세요.';
+  const bs=[...$('text').querySelectorAll('.qb')];
+  bs.forEach((b,j)=>{
+    const check=fin=>{ const v=qn(b.value), a=qn(b.dataset.a);
+      b.classList.remove('ok','no');
+      if(v===a){ b.classList.add('ok'); b.readOnly=true; const nx=bs.slice(j+1).find(x=>!x.readOnly)||bs.find(x=>!x.readOnly); if(nx&&!fin) nx.focus(); }
+      else if(v&&(fin||v.length>=a.length)) b.classList.add('no');
+      score(); };
+    b.oninput=()=>check(false); b.onblur=()=>check(true);
+    b.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); check(true); const nx=bs.slice(j+1).find(x=>!x.readOnly); if(nx) nx.focus(); else b.blur(); } };
+  });
+  score(); window.scrollTo(0,0);
+}
+function score(){ const bs=[...$('text').querySelectorAll('.qb')], ok=bs.filter(b=>b.classList.contains('ok')).length;
+  $('qscore').textContent=`${bs.length}개 중 ${ok}개 맞음`+(ok===bs.length?' 🎉':''); }
+function endQuiz(){ quizOn=false; $('qbar').style.display='none'; $('mic').style.display=''; $('status').textContent=''; }
+$('quizB').onclick=startQuiz;
+$('qre').onclick=startQuiz;
+$('qans').onclick=()=>{ $('text').querySelectorAll('.qb').forEach(b=>{ if(!b.classList.contains('ok')){ b.value=b.dataset.a; b.classList.remove('no'); b.classList.add('shown'); b.readOnly=true; } }); };
+$('qback').onclick=()=>{ const y=scrollY; open(cur.n); window.scrollTo(0,y); };
 $('back').onclick=()=>{stopMic();$('view').style.display='none';showHome();};
 $('plus').onclick=()=>{size=Math.min(34,size+2);$('text').style.fontSize=size+'px';};
 $('minus').onclick=()=>{size=Math.max(15,size-2);$('text').style.fontSize=size+'px';};
