@@ -247,11 +247,13 @@ function renderTTSSet(){
 function ttsRestart(){ if(ttsOn) startTTS(pos); }
 let audio=null;
 const useFile=()=>!!(cur&&cur.au)&&(localStorage.getItem('tts_voice')||'__file')==='__file';
+const TM={};
 function playFile(from){
-  const tm=cur.au.tm;
+  const n=cur.n, id=ttsId;
+  if(!TM[n]){ fetch(`audio/${n}.json`).then(r=>r.json()).then(t=>{ TM[n]=t; if(ttsOn&&id===ttsId&&cur.n===n) playFile(from); }).catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); $('status').textContent='음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; } }); return; }
+  const tm=TM[n], src=`audio/${n}.mp3`;
   if(!audio){ audio=new Audio(); audio.preload='auto'; }
-  if(!audio.src.endsWith(cur.au.src)) audio.src=cur.au.src;
-  const id=ttsId;
+  if(!audio.src.endsWith(src)) audio.src=src;
   audio.ontimeupdate=()=>{ if(!ttsOn||id!==ttsId) return; const t=audio.currentTime; let k=pos; if(k>=tm.length||tm[k]>t) k=0; while(k+1<tm.length&&tm[k+1]<=t) k++; if(k!==pos) setPos(k); };
   audio.onended=()=>{ if(id!==ttsId) return; ttsOn=false; ttsBtn(); setPos(words.length); };
   const go=()=>{ audio.currentTime=tm[Math.min(from,tm.length-1)]||0; audio.playbackRate=ttsRate; audio.play().catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); } }); };
