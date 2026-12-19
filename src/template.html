@@ -242,7 +242,7 @@ function renderTTSSet(){
   $('ttsRates').innerHTML=RATES.map(r=>`<button data-r="${r}" class="${r===ttsRate?'primary':''}">${r}배</button>`).join('');
   $('ttsRates').querySelectorAll('button').forEach(b=>b.onclick=()=>{ttsRate=+b.dataset.r;try{localStorage.setItem('tts_rate',ttsRate)}catch(e){}renderTTSSet(); if(ttsOn&&useFile()&&audio) audio.playbackRate=ttsRate; else ttsRestart();});
   const vs=koVoices(), fileOn=useFile();
-  $('ttsVoices').innerHTML=(cur&&cur.au?`<option value="__file" ${fileOn?'selected':''}>인준 (남성, 기본)</option>`:'')+vs.map((v,i)=>`<option value="${esc(v.name)}" ${!fileOn&&ttsVoice&&v.name===ttsVoice.name?'selected':''}>폰 한국어 목소리 ${i+1}</option>`).join('')||'<option>폰 기본 목소리</option>';
+  $('ttsVoices').innerHTML=(cur&&cur.au?`<option value="__file" ${fileOn?'selected':''}>${cur.rec?"녹음 (기본)":"인준 (남성, 기본)"}</option>`:'')+vs.map((v,i)=>`<option value="${esc(v.name)}" ${!fileOn&&ttsVoice&&v.name===ttsVoice.name?'selected':''}>폰 한국어 목소리 ${i+1}</option>`).join('')||'<option>폰 기본 목소리</option>';
 }
 function ttsRestart(){ if(ttsOn) startTTS(pos); }
 let audio=null;
