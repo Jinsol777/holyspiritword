@@ -22,4 +22,8 @@ if(h(v)===H){try{localStorage.setItem('sl_ok2',JSON.stringify({h:H,t:Date.now()}
     html=html.replace('<!--GATE-->',g).replace('<meta name="viewport"','<meta name="robots" content="noindex,nofollow">\n<meta name="viewport"',1)
 else:
     html=html.replace('<!--GATE-->','')
+bid=hashlib.md5(html.encode()).hexdigest()[:8]
+html=html.replace('__BUILD__',bid)
 open(sys.argv[1],'w',encoding='utf-8').write(html)
+if True:
+    json.dump({'b':bid,'av':{it['n']:it['av'] for it in items if it.get('av')}},open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])),'v.json'),'w'))

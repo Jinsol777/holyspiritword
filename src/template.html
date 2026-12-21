@@ -107,6 +107,11 @@ body:has(#view[style*="block"]) header{position:static}
 </main>
 <script>
 const DATA = __DATA__;
+const BUILD='__BUILD__';
+fetch('v.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(m=>{
+  if(m.av) DATA.forEach(d=>{if(m.av[d.n]) d.av=m.av[d.n];});
+  if(m.b&&m.b!==BUILD){const u=new URL(location.href);if(u.searchParams.get('v')!==m.b){u.searchParams.set('v',m.b);location.replace(u.toString());}}
+}).catch(()=>{});
 const MON = {January:1,February:2,March:3,April:4,May:5,June:6,July:7,August:8,September:9,October:10,November:11,December:12};
 DATA.forEach(d=>{const [m,day]=d.d.split(' ');d.m=MON[m];d.day=+day;d.label=d.m+'월 '+d.day+'일';
   const lines=d.t.split('\n').map(s=>s.trim()).filter(Boolean);d.first=lines[1]||'';});
