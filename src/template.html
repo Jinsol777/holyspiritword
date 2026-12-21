@@ -304,7 +304,7 @@ function endAsk(){ if(asking&&audio) audio.pause(); asking=false; $('ttsMore').s
 function askMore(){
   asking=true; $('ttsMore').style.display=''; $('status').textContent=(askTry?'잘 못 들었어요. ':'')+'몇 개를 이어서 듣겠습니까? "다섯 개"처럼 숫자로 말하거나, 그만 들으려면 "아니요"라고 하세요.';
   audio.onended=()=>{ if(!asking) return; listenNum(); }; audio.ontimeupdate=null;
-  audio.src=askTry?'audio/ask2.mp3?v=5':'audio/ask.mp3?v=5'; audio.playbackRate=1; audio.play().catch(()=>{});
+  audio.src=askTry?'audio/ask2.mp3?v=6':'audio/ask.mp3?v=6'; audio.playbackRate=1; audio.play().catch(()=>{});
 }
 const KNUM={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'석':3,'네':4,'넷':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'스무':20,'스물':20,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9,'십':10};
 function parseCount(t){
