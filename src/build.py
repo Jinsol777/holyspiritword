@@ -1,5 +1,9 @@
 import json,sys
 items=json.load(open('items.json',encoding='utf-8'))
+import hashlib,os
+for it in items:
+    f=f'../audio/{it["n"]}.mp3'
+    if it.get('au') and os.path.exists(f): it['av']=hashlib.md5(open(f,'rb').read()).hexdigest()[:6]
 html=open('template.html',encoding='utf-8').read().replace('__DATA__',json.dumps(items,ensure_ascii=False).replace('<','\\u003c'))
 if len(sys.argv)>2 and sys.argv[2]=='gate':
     pw=open('gate_hash.txt').read().strip()

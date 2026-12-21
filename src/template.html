@@ -250,13 +250,13 @@ const useFile=()=>!!(cur&&cur.au)&&(localStorage.getItem('tts_voice')||'__file')
 const TM=window.TMALL||{};
 function playFile(from){
   const n=cur.n, id=ttsId;
-  if(!TM[n]){ fetch(`audio/${n}.json`).then(r=>r.json()).then(t=>{ TM[n]=t; if(ttsOn&&id===ttsId&&cur.n===n) playFile(from); }).catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); $('status').textContent='음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; } }); return; }
-  const tm=TM[n], src=`audio/${n}.mp3`;
+  if(!TM[n]){ fetch(`audio/${n}.json?v=${cur.av||''}`).then(r=>r.json()).then(t=>{ TM[n]=t; if(ttsOn&&id===ttsId&&cur.n===n) playFile(from); }).catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); $('status').textContent='음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'; } }); return; }
+  const tm=TM[n], src=`audio/${n}.mp3?v=${cur.av||''}`;
   if(!audio){ audio=new Audio(); audio.preload='auto'; }
   if(!audio.src.endsWith(src)) audio.src=src;
   audio.ontimeupdate=()=>{ if(!ttsOn||id!==ttsId) return; const t=audio.currentTime; let k=pos; if(k>=tm.length||tm[k]>t) k=0; while(k+1<tm.length&&tm[k+1]<=t) k++; if(k!==pos) setPos(k); };
   audio.onended=()=>{ if(id!==ttsId) return; ttsOn=false; ttsBtn(); setPos(words.length); onFileEnd(); };
-  if(contOn()){ const nx=nextAu(); let pre=false; audio.onprogress=null; const tu=audio.ontimeupdate; audio.ontimeupdate=()=>{ tu(); if(!pre&&nx&&audio.duration&&audio.duration-audio.currentTime<25){ pre=true; fetch(`audio/${nx.n}.mp3`).catch(()=>{}); if(!TM[nx.n]) fetch(`audio/${nx.n}.json`).then(r=>r.json()).then(t=>TM[nx.n]=t).catch(()=>{}); } }; }
+  if(contOn()){ const nx=nextAu(); let pre=false; audio.onprogress=null; const tu=audio.ontimeupdate; audio.ontimeupdate=()=>{ tu(); if(!pre&&nx&&audio.duration&&audio.duration-audio.currentTime<25){ pre=true; fetch(`audio/${nx.n}.mp3?v=${nx.av||''}`).catch(()=>{}); if(!TM[nx.n]) fetch(`audio/${nx.n}.json?v=${nx.av||''}`).then(r=>r.json()).then(t=>TM[nx.n]=t).catch(()=>{}); } }; }
   const go=()=>{ audio.currentTime=tm[Math.min(from,tm.length-1)]||0; audio.playbackRate=ttsRate; audio.play().catch(()=>{ if(id===ttsId){ ttsOn=false; ttsBtn(); } }); };
   if(audio.readyState>=1) go(); else { audio.onloadedmetadata=()=>{ audio.onloadedmetadata=null; if(ttsOn&&id===ttsId) go(); }; audio.load(); }
 }
