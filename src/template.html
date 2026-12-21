@@ -144,7 +144,7 @@ function renderList(){
     let prev=esc(d.first);
     if(q && !/^\d+$/.test(q) && d.t){const line=d.t.split('\n').find(l=>l.includes(q))||d.first;prev=esc(line.trim()).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
     if(d.pdf) prev='텔레그램에 PDF 파일로만 올라온 글이라 본문이 없어요';
-    return hd+`<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}</span>${d.mark?`<b class="mk">${esc(d.mark)}</b>`:''}<span class="date">${d.label}</span></div><div class="prev">${prev}</div>${d.k&&d.k.length?`<div class="tags">${d.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</button>`;
+    return hd+`<button class="item ${d.pdf?'na':''}" data-n="${d.n}"><div class="top"><span class="num">${d.n}${d.rec?' 👂':''}</span>${d.mark?`<b class="mk">${esc(d.mark)}</b>`:''}<span class="date">${d.label}</span></div><div class="prev">${prev}</div>${d.k&&d.k.length?`<div class="tags">${d.k.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</button>`;
   }).join('') || '<div class="count">찾는 글이 없어요.</div>';
   $('items').querySelectorAll('.item:not(.na)').forEach(b=>b.onclick=()=>open(+b.dataset.n));
 }
@@ -365,7 +365,7 @@ function renderRanges(){
 function renderGrid(){
   const have=new Map(DATA.map(d=>[d.n,d]));const isPdf=d=>d&&d.pdf;let html='',cnt=0;
   for(let n=range[0];n<=range[1];n++){const d=have.get(n);if(d&&!d.pdf)cnt++;
-    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}${d&&d.imgs?' 🖼':''}${d&&d.mark?` <b class="mk">${esc(d.mark)}</b>`:''}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
+    html+=`<button class="${isPdf(d)?'pdf':d?'has':'no'}" data-n="${n}" title="${d?d.label:'아직 없음'}"><span>${n}${d&&d.rec?' 👂':''}${d&&d.imgs?' 🖼':''}${d&&d.mark?` <b class="mk">${esc(d.mark)}</b>`:''}</span>${isPdf(d)?'<span class="kw">PDF만 있음</span>':''}${d&&d.k&&d.k.length?`<span class="kw">${d.k.map(esc).join(' · ')}</span>`:''}</button>`;}
   $('grid').innerHTML=html;
   $('ncount').textContent=`${range[0]}~${range[1]}번 중 ${cnt}개 있음`;
   $('grid').querySelectorAll('button.has').forEach(b=>b.onclick=()=>open(+b.dataset.n));
