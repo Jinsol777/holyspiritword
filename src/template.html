@@ -36,6 +36,12 @@ mark{background:#ffe98a;padding:0 1px;border-radius:3px}
 body:has(#view[style*="block"]) header{position:static}
 @media (max-width:420px){#view>.bar:first-child button{font-size:14px;padding:8px 8px}#view>.bar:first-child{gap:5px}}
 @media (max-width:380px){#view>.bar:first-child button{font-size:13.5px;padding:7px 6px}#view>.bar:first-child{gap:4px;margin:0 -12px 12px;padding:8px 12px}.size{gap:3px}}
+#dock{position:sticky;bottom:0;z-index:6;margin:12px -16px 0}
+#dock>#tts{margin:0;flex-wrap:wrap;gap:6px;justify-content:space-between;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#dock>#ttsSet{margin:0 12px 8px;box-shadow:0 -2px 12px rgba(0,0,0,.12)}
+#dock>#tts button{white-space:nowrap;padding:9px 10px;flex:1 1 auto}
+@media (max-width:420px){#dock>#tts button{font-size:14px;padding:9px 6px}#dock>#tts{gap:4px}}
+@media (max-width:380px){#dock{margin:12px -12px 0}#dock>#tts{padding-left:12px;padding-right:12px}#dock>#tts button{font-size:13px;padding:8px 4px}}
 .bar button.stop{background:var(--done);color:#fff;border-color:var(--done)}
 #status{font-size:14px;color:var(--muted)}
 #text{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 18px;font-size:21px;line-height:1.9;word-break:keep-all}
@@ -98,9 +104,11 @@ body:has(#view[style*="block"]) header{position:static}
       <span class="size"><button id="minus">가−</button> <button id="plus">가+</button></span>
     </div>
     <div id="status"></div>
-    <div id="tts" class="bar" style="display:none"><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsRe">↺ 처음부터</button><button id="ttsCfg">⚙ 속도·목소리</button><button id="ttsMore" class="primary" style="display:none">▶ 더 듣기</button></div>
-    <div id="ttsSet" class="bar" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><span style="font-size:14px;color:var(--muted)">속도</span><span id="ttsRates" style="display:flex;gap:5px"></span><span style="font-size:14px;color:var(--muted);margin-left:6px">목소리</span><span style="font-size:14px;color:var(--muted);margin-left:6px">이어듣기</span><button id="ttsCont"></button><select id="ttsVoices" style="font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%"></select></div>
     <div id="text"></div>
+    <div id="dock">
+    <div id="ttsSet" class="bar" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><span style="font-size:14px;color:var(--muted)">속도</span><span id="ttsRates" style="display:flex;gap:5px"></span><span style="font-size:14px;color:var(--muted);margin-left:6px">이어듣기</span><button id="ttsCont"></button><span style="font-size:14px;color:var(--muted);margin-left:6px">목소리</span><select id="ttsVoices" style="font-size:15px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%"></select></div>
+    <div id="tts" class="bar" style="display:none"><button id="ttsPrev">⏮ 이전</button><button id="ttsPlay" class="primary">🔊 듣기</button><button id="ttsNext">⏭ 다음</button><button id="ttsRe">↺ 처음</button><button id="ttsCfg">⚙ 설정</button><button id="ttsMore" class="primary" style="display:none">▶ 더 듣기</button></div>
+    </div>
     <div id="qbar" class="bar" style="display:none;margin-top:12px"><span id="qscore" style="font-weight:700"></span><button id="qans">정답 보기</button><button id="qre">다시 풀기</button><button id="qback">읽기로 돌아가기</button></div>
     <div class="nav"><button id="prevB" class="item" style="width:auto">← 이전</button><button id="nextB" class="item" style="width:auto">다음 →</button></div>
   </section>
@@ -328,6 +336,9 @@ function listenNum(){
 }
 function retryAsk(){ if(!asking) return; if(askRec){ try{askRec.abort()}catch(e){} askRec=null; } askTry++; if(askTry>2){ $('status').textContent='대답을 못 알아들어서 멈췄어요. ▶ 더 듣기를 누르면 다음 글을 들려드려요.'; return; } askMore(); }
 $('ttsMore').onclick=()=>{ contCount=0; goNext(); };
+const prevAu=()=>{ const l=DATA.filter(d=>d.au&&!d.pdf); const i=l.findIndex(d=>d.n===cur.n); return i>0?l[i-1]:null; };
+$('ttsPrev').onclick=()=>{ const pv=prevAu(); if(!pv) return; stopTTS(); endAsk(); contCount=0; open(pv.n); startTTS(0); };
+$('ttsNext').onclick=()=>{ if(!nextAu()) return; stopTTS(); contCount=0; goNext(); };
 // ---------- 성령 퀴즈 ----------
 let quizOn=false;
 const qn=s=>s.replace(/[^0-9A-Za-z가-힣]/g,'');
