@@ -20,6 +20,7 @@ const COLORS = ['#f4a261', '#2a9d8f', '#8e7dbe', '#e76f51', '#4fb3ea', '#e9a03b'
 const color = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 const face = (n, cls = 'rc-av') => `<span class="${cls}" style="background:${color(n)}">${esc(String(n).trim().charAt(0) || '?')}</span>`;
 const android = /Android/i.test(navigator.userAgent);
+let ADMIN = st.get('rc-admin', ''); // 관리자 코드 (이 휴대폰에서만)
 
 // ---------- 모양 ----------
 const css = document.createElement('style');
@@ -209,7 +210,7 @@ function drawList(msgHtml) {
   if (listEl) {
     listEl.innerHTML = msgHtml || (list.length ? list.map(a => `<div class="rc-item" data-f="${esc(a.file)}">
       ${face(a.name)}<span class="rc-who"><b>${esc(a.name)}</b><small>${day(a.t)}${a.sec ? ' · ' + clock(a.sec) : ''}</small></span>
-      ${mine[a.file] ? '<button type="button" class="rc-del">지우기</button>' : ''}
+      ${mine[a.file] || ADMIN ? '<button type="button" class="rc-del">지우기</button>' : ''}
       <button type="button" class="rc-pl" aria-label="듣기">${playing === a.file && !au.paused ? '❚❚' : '▶'}</button></div>`).join('')
       : `<p class="rc-none">아직 올라온 낭독이 없어요. 첫 낭독을 올려 주세요.</p>`);
     if (playing) {
@@ -247,10 +248,10 @@ au.onplay = au.onpause = au.onended = () => { if (!au.dataset.wait) drawList(); 
 function stopPlay() { au.pause(); playing = null; if (au.isConnected) au.remove(); }
 
 async function remove(file) {
-  if (!confirm('내 낭독을 지울까요? 지우면 되돌릴 수 없어요.')) return;
-  const mine = st.get('rc-mine', {});
+  const mine = st.get('rc-mine', {}), who = (list.find(a => a.file === file) || {}).name || '';
+  if (!confirm(mine[file] ? '내 낭독을 지울까요? 지우면 되돌릴 수 없어요.' : `관리자로 ${who} 님의 낭독을 지울까요? 지우면 되돌릴 수 없어요.`)) return;
   try {
-    await call(null, {act: 'del', site: SITE, id: curId, file, key: mine[file]});
+    await call(null, {act: 'del', site: SITE, id: curId, file, key: mine[file], admin: ADMIN});
     delete mine[file]; st.set('rc-mine', mine);
     if (playing === file) stopPlay();
     list = list.filter(a => a.file !== file); drawList();
@@ -605,5 +606,23 @@ if (HS) {
 }
 
 function place() { if (window.__rcPlace) window.__rcPlace(); }
+
+// 관리자 모드: 주소 뒤에 ?admin 을 붙여 열면 코드를 한 번 묻는다. ?admin=off 로 끈다.
+(async () => {
+  const u = new URL(location.href), v = u.searchParams.get('admin');
+  if (v === null) return;
+  u.searchParams.delete('admin');
+  history.replaceState(history.state, '', u.toString());
+  if (v === 'off') { ADMIN = ''; st.set('rc-admin', ''); drawList(); toast('관리자 모드를 껌어요.'); return; }
+  if (ADMIN) { toast('관리자 모드가 켜져 있어요. 모든 낭독을 지울 수 있어요.'); return; }
+  await new Promise(r => setTimeout(r, 600));
+  const c = (prompt('관리자 코드를 입력해 주세요') || '').trim();
+  if (!c) return;
+  try {
+    await call(null, {act: 'admin', admin: c});
+    ADMIN = c; st.set('rc-admin', c); drawList();
+    toast('관리자 모드가 켜졌어요. 모든 낭독에 지우기가 보여요.', 4000);
+  } catch (e) { toast(e.message); }
+})();
 watch();
 })();
